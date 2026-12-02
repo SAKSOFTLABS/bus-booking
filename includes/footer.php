@@ -8,12 +8,10 @@
         <div class="row g-4">
             <div class="col-lg-4 col-md-6">
                 <div class="d-flex align-items-center gap-2 mb-3">
-                    <div class="brand-icon">
-                        <i class="bi bi-flower1"></i>
-                    </div>
+                    <img src="<?= htmlspecialchars($brandLogoUrl ?? (BASE_URL . '/' . ltrim(APP_LOGO, '/'))) ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="temple-logo-mark bg-white p-1" onerror="this.outerHTML='<div class=\'brand-icon\'><i class=\'bi bi-flower1\'></i></div>'">
                     <div>
-                        <span class="fs-4 fw-bold text-white"><?= APP_NAME ?></span>
-                        <div class="text-warning small">A Divine Journey Together • Sacred Pilgrimage Service</div>
+                        <span class="fs-4 fw-bold text-white"><?= htmlspecialchars(APP_NAME) ?></span>
+                        <div class="text-warning small"><?= htmlspecialchars(APP_CAPTION) ?></div>
                     </div>
                 </div>
                 <p class="text-white-50 small">
@@ -56,7 +54,7 @@
 
         <div class="row align-items-center small text-white-50">
             <div class="col-md-6 text-center text-md-start">
-                &copy; <?= date('Y') ?> Temple Yatra. Holy Pilgrimage Transport Services.
+                &copy; <?= date('Y') ?> <?= htmlspecialchars(APP_NAME) ?>. Holy Pilgrimage Transport Services.
             </div>
             <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
                 <span class="text-warning">Comfortable, Safe & Punctual Pilgrimage Bus Services</span>
@@ -146,11 +144,11 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom bg-light">
-                <h5 class="modal-title fw-bold text-dark mb-0" id="aboutYatraModalLabel">About Temple Yatra</h5>
+                <h5 class="modal-title fw-bold text-dark mb-0" id="aboutYatraModalLabel">About <?= htmlspecialchars(APP_NAME) ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 text-muted small">
-                <p><strong>Temple Yatra</strong> is dedicated to organizing convenient, safe, and spiritually enriching bus transit directly from your boarding stops to the sacred temple.</p>
+                <p><strong><?= htmlspecialchars(APP_NAME) ?></strong> is dedicated to organizing convenient, safe, and spiritually enriching bus transit directly from your boarding stops to the sacred temple.</p>
                 <div class="d-flex flex-column gap-2 my-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-check-circle-fill text-success"></i> Direct travel to temple gates without transit changes

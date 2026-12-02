@@ -61,7 +61,7 @@ if (empty($heroSlides)) {
     $heroSlides = [[
         'title' => !empty($settings['hero_title']) ? $settings['hero_title'] : 'Visit the Divine Abode',
         'subtitle' => !empty($settings['hero_subtitle']) ? $settings['hero_subtitle'] : 'Comfortable and Safe Bus Travel to Your Favourite Temple',
-        'image_url' => !empty($settings['hero_image_url']) ? $settings['hero_image_url'] : BASE_URL . '/assets/images/hero_temple_bg.png',
+        'image_url' => BASE_URL . '/assets/images/hero_temple_bg.png',
         'link_url' => !empty($settings['hero_btn_link']) ? $settings['hero_btn_link'] : '#available-buses',
         'button_text' => !empty($settings['hero_btn_text']) ? $settings['hero_btn_text'] : 'Book Your Darshan'
     ]];

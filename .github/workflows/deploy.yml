@@ -28,6 +28,7 @@ jobs:
             **/.github/**
             **/tests/**
             **/scratch/**
+            assets/images/uploads/**
             config/db.prod.php
             config/db.prod.example.php
             database.sql

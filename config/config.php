@@ -81,4 +81,9 @@ function getSystemSettings() {
 $GLOBALS['SETTINGS'] = getSystemSettings();
 // Note: Do NOT name this CURRENCY_SYMBOL — Linux PHP defines CURRENCY_SYMBOL = 262145 (from langinfo.h)
 define('APP_CURRENCY_SYMBOL', $GLOBALS['SETTINGS']['currency_symbol'] ?? '₹');
-define('APP_NAME', 'Temple Yatra');
+$appBrandName = trim(html_entity_decode((string)($GLOBALS['SETTINGS']['brand_name'] ?? ''), ENT_QUOTES, 'UTF-8'));
+$appBrandCaption = trim(html_entity_decode((string)($GLOBALS['SETTINGS']['brand_caption'] ?? ''), ENT_QUOTES, 'UTF-8'));
+$appBrandLogo = trim((string)($GLOBALS['SETTINGS']['brand_logo'] ?? ''));
+define('APP_NAME', !empty($appBrandName) ? $appBrandName : 'Temple Yatra');
+define('APP_CAPTION', !empty($appBrandCaption) ? $appBrandCaption : 'A Divine Journey Together');
+define('APP_LOGO', !empty($appBrandLogo) ? $appBrandLogo : 'assets/images/temple_logo.png');

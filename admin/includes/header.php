@@ -84,7 +84,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <i class="bi bi-images"></i> Hero Slider Banners
             </a>
             <a href="<?= BASE_URL ?>/admin/destination.php" class="admin-nav-item <?= ($currentPage == 'destination.php') ? 'active' : '' ?>">
-                <i class="bi bi-pin-map"></i> Fixed Destination
+                <i class="bi bi-bank2"></i> Temple SetUp
             </a>
             <a href="<?= BASE_URL ?>/admin/settings.php" class="admin-nav-item <?= ($currentPage == 'settings.php') ? 'active' : '' ?>">
                 <i class="bi bi-sliders"></i> Gateway & Alerts

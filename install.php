@@ -38,6 +38,9 @@ function installDatabase($forceReset = false) {
             `hero_btn_text` VARCHAR(100) NULL DEFAULT 'Book Yatra Bus Now',
             `hero_btn_link` VARCHAR(255) NULL DEFAULT '#available-buses',
             `temple_darshan_info` TEXT NULL,
+            `brand_name` VARCHAR(150) NULL DEFAULT 'Temple Yatra',
+            `brand_caption` VARCHAR(200) NULL DEFAULT 'A Divine Journey Together',
+            `brand_logo` VARCHAR(255) NULL DEFAULT 'assets/images/temple_logo.png',
             `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
 

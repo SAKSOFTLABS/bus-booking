@@ -11,6 +11,10 @@ $customer = AuthService::getCustomer();
 $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
 $heroBadgeText = trim(html_entity_decode((string)($settings['hero_badge_text'] ?? ''), ENT_QUOTES, 'UTF-8'));
 $heroBannerTitle = trim(html_entity_decode((string)($settings['hero_title'] ?? ''), ENT_QUOTES, 'UTF-8'));
+$brandLogoUrl = APP_LOGO;
+if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUrl, '/')) {
+    $brandLogoUrl = BASE_URL . '/' . ltrim($brandLogoUrl, '/');
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -64,10 +68,10 @@ $heroBannerTitle = trim(html_entity_decode((string)($settings['hero_title'] ?? '
     <div class="container">
         <!-- Brand Logo & Title -->
         <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none py-1" href="<?= BASE_URL ?>/index.php">
-            <img src="<?= BASE_URL ?>/assets/images/temple_logo.png" alt="Temple" class="temple-logo-mark" onerror="this.outerHTML='<span class=\'fs-3 text-warning\'>🛕</span>'">
+            <img src="<?= htmlspecialchars($brandLogoUrl) ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="temple-logo-mark" onerror="this.outerHTML='<span class=\'fs-3 text-warning\'>🛕</span>'">
             <div>
-                <span class="brand-title-temple d-block">Temple Yatra</span>
-                <span class="brand-subtitle-temple d-block">A Divine Journey Together</span>
+                <span class="brand-title-temple d-block"><?= htmlspecialchars(APP_NAME) ?></span>
+                <span class="brand-subtitle-temple d-block"><?= htmlspecialchars(APP_CAPTION) ?></span>
             </div>
         </a>
 
@@ -123,12 +127,6 @@ $heroBannerTitle = trim(html_entity_decode((string)($settings['hero_title'] ?? '
                         </a>
                     </li>
                 <?php endif; ?>
-
-                <li class="nav-item ms-lg-2">
-                    <a class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm" href="<?= BASE_URL ?>/admin/index.php">
-                        <i class="bi bi-shield-lock-fill me-1"></i> Admin Portal
-                    </a>
-                </li>
             </ul>
         </div>
     </div>
@@ -138,10 +136,10 @@ $heroBannerTitle = trim(html_entity_decode((string)($settings['hero_title'] ?? '
 <div class="offcanvas offcanvas-end" tabindex="-1" id="mobileMenuOffcanvas" aria-labelledby="mobileMenuLabel">
     <div class="offcanvas-header border-bottom bg-light">
         <div class="d-flex align-items-center gap-2">
-            <img src="<?= BASE_URL ?>/assets/images/temple_logo.png" alt="Temple" class="temple-logo-mark" onerror="this.outerHTML='<span class=\'fs-3 text-warning\'>🛕</span>'">
+            <img src="<?= htmlspecialchars($brandLogoUrl) ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="temple-logo-mark" onerror="this.outerHTML='<span class=\'fs-3 text-warning\'>🛕</span>'">
             <div>
-                <h5 class="brand-title-temple mb-0" id="mobileMenuLabel">Temple Yatra</h5>
-                <span class="brand-subtitle-temple">A Divine Journey Together</span>
+                <h5 class="brand-title-temple mb-0" id="mobileMenuLabel"><?= htmlspecialchars(APP_NAME) ?></h5>
+                <span class="brand-subtitle-temple"><?= htmlspecialchars(APP_CAPTION) ?></span>
             </div>
         </div>
         <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -170,12 +168,7 @@ $heroBannerTitle = trim(html_entity_decode((string)($settings['hero_title'] ?? '
             </li>
             <li class="nav-item">
                 <a class="nav-link text-dark fw-bold fs-5 py-2" href="#" data-bs-toggle="modal" data-bs-target="#aboutYatraModal" data-bs-dismiss="offcanvas">
-                    <i class="bi bi-info-circle text-primary me-2"></i> About Temple Yatra
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-dark fw-bold fs-5 py-2" href="<?= BASE_URL ?>/admin/index.php">
-                    <i class="bi bi-shield-lock text-warning me-2"></i> Admin Portal
+                    <i class="bi bi-info-circle text-primary me-2"></i> About <?= htmlspecialchars(APP_NAME) ?>
                 </a>
             </li>
         </ul>

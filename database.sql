@@ -33,6 +33,9 @@ CREATE TABLE `settings` (
   `hero_btn_text` varchar(100) DEFAULT 'Explore Yatra Buses',
   `hero_btn_link` varchar(255) DEFAULT '#available-buses',
   `temple_darshan_info` text DEFAULT NULL,
+  `brand_name` varchar(150) DEFAULT 'Temple Yatra',
+  `brand_caption` varchar(200) DEFAULT 'A Divine Journey Together',
+  `brand_logo` varchar(255) DEFAULT 'assets/images/temple_logo.png',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

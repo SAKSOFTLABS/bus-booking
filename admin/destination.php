@@ -19,6 +19,15 @@ try {
     if (!in_array('brand_logo', $existingCols, true)) {
         $db->exec("ALTER TABLE `settings` ADD COLUMN `brand_logo` VARCHAR(255) NULL DEFAULT 'assets/images/temple_logo.png'");
     }
+    if (!in_array('darshan_morning_timing', $existingCols, true)) {
+        $db->exec("ALTER TABLE `settings` ADD COLUMN `darshan_morning_timing` VARCHAR(255) NULL DEFAULT '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)'");
+    }
+    if (!in_array('darshan_evening_timing', $existingCols, true)) {
+        $db->exec("ALTER TABLE `settings` ADD COLUMN `darshan_evening_timing` VARCHAR(255) NULL DEFAULT '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)'");
+    }
+    if (!in_array('darshan_notice', $existingCols, true)) {
+        $db->exec("ALTER TABLE `settings` ADD COLUMN `darshan_notice` TEXT NULL");
+    }
 } catch (Exception $e) {
     // Proceed gracefully if columns already exist or ALTER is restricted
 }
@@ -96,7 +105,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $heroBadge = trim((string)($_POST['hero_badge_text'] ?? ''));
     $heroBtnText = trim((string)($_POST['hero_btn_text'] ?? 'Book Yatra Bus Now'));
     $heroBtnLink = trim((string)($_POST['hero_btn_link'] ?? '#available-buses'));
-    $darshanInfo = trim((string)($_POST['temple_darshan_info'] ?? ''));
+
+    // Holy Darshan Timings Popup Window fields
+    $darshanMorning = trim((string)($_POST['darshan_morning_timing'] ?? ''));
+    $darshanEvening = trim((string)($_POST['darshan_evening_timing'] ?? ''));
+    $darshanNotice = trim((string)($_POST['darshan_notice'] ?? ''));
+    $darshanInfo = trim(implode(' | ', array_filter([
+        $darshanMorning ? 'Morning Pooja: ' . $darshanMorning : '',
+        $darshanEvening ? 'Evening Pooja: ' . $darshanEvening : ''
+    ])));
 
     if (!empty($uploadError)) {
         setFlash('error', $uploadError);
@@ -110,14 +127,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             SET `brand_name` = ?, `brand_caption` = ?, `brand_logo` = ?,
                 `destination_name` = ?, `destination_landmark` = ?, `destination_address` = ?, `destination_contact` = ?,
                 `hero_title` = ?, `hero_subtitle` = ?, `hero_badge_text` = ?, `hero_btn_text` = ?, `hero_btn_link` = ?,
-                `temple_darshan_info` = ?
+                `temple_darshan_info` = ?, `darshan_morning_timing` = ?, `darshan_evening_timing` = ?, `darshan_notice` = ?
             WHERE id = 1
         ");
         $stmt->execute([
             $brandName, $brandCaption, $brandLogo,
             $name, $landmark, $address, $contact,
             $heroTitle, $heroSubtitle, $heroBadge, $heroBtnText, $heroBtnLink,
-            $darshanInfo
+            $darshanInfo, $darshanMorning, $darshanEvening, $darshanNotice
         ]);
         setFlash('success', 'Temple SetUp updated successfully!');
         header('Location: ' . BASE_URL . '/admin/destination.php');
@@ -132,6 +149,15 @@ $displayBrandLogo = !empty($settings['brand_logo']) ? $settings['brand_logo'] : 
 $displayLogoUrl = (preg_match('#^https?://#i', $displayBrandLogo) || str_starts_with($displayBrandLogo, '/'))
     ? $displayBrandLogo
     : BASE_URL . '/' . ltrim($displayBrandLogo, '/');
+$displayMorningTiming = array_key_exists('darshan_morning_timing', $settings) && $settings['darshan_morning_timing'] !== null
+    ? $settings['darshan_morning_timing']
+    : '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)';
+$displayEveningTiming = array_key_exists('darshan_evening_timing', $settings) && $settings['darshan_evening_timing'] !== null
+    ? $settings['darshan_evening_timing']
+    : '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)';
+$displayDarshanNotice = array_key_exists('darshan_notice', $settings) && $settings['darshan_notice'] !== null
+    ? $settings['darshan_notice']
+    : 'Please follow traditional temple dress code (Dhoti/Mundu for men, Sarees/Salwar for women).';
 ?>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -216,7 +242,7 @@ $displayLogoUrl = (preg_match('#^https?://#i', $displayBrandLogo) || str_starts_
                         <textarea name="hero_subtitle" class="form-control" rows="2" placeholder="Brief devotional description for devotees"><?= htmlspecialchars($settings['hero_subtitle'] ?? '') ?></textarea>
                     </div>
 
-                    <div class="row g-3 mb-3">
+                    <div class="row g-3 mb-0">
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Hero Button Text</label>
                             <input type="text" name="hero_btn_text" class="form-control" value="<?= htmlspecialchars($settings['hero_btn_text'] ?? 'Book Yatra Bus Now') ?>">
@@ -227,10 +253,33 @@ $displayLogoUrl = (preg_match('#^https?://#i', $displayBrandLogo) || str_starts_
                             <div class="form-text small">Anchor link (e.g. <code>#available-buses</code>) or specific URL.</div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Holy Darshan Timings Popup Window -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-info text-dark fw-bold">Temple Info Popup</span>
+                        <h5 class="fw-bold mb-0 text-navy">Holy Darshan Timings Popup Window</h5>
+                    </div>
+                    <p class="text-muted small mb-0">Controls the Morning Pooja, Evening Pooja, and guidelines shown in the "Temple Info" popup window.</p>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold"><i class="bi bi-sun text-warning me-1"></i> Morning Pooja Timing</label>
+                        <input type="text" name="darshan_morning_timing" class="form-control" value="<?= htmlspecialchars($displayMorningTiming) ?>" placeholder="e.g. 03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold"><i class="bi bi-moon-stars text-primary me-1"></i> Evening Pooja Timing</label>
+                        <input type="text" name="darshan_evening_timing" class="form-control" value="<?= htmlspecialchars($displayEveningTiming) ?>" placeholder="e.g. 05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)">
+                    </div>
 
                     <div class="mb-0">
-                        <label class="form-label small fw-bold">Temple Darshan Timings & Guidelines</label>
-                        <input type="text" name="temple_darshan_info" class="form-control" value="<?= htmlspecialchars($settings['temple_darshan_info'] ?? '') ?>" placeholder="e.g. Morning Darshan: 03:30 AM to 12:00 PM | Evening: 05:00 PM to 08:30 PM">
+                        <label class="form-label small fw-bold"><i class="bi bi-info-circle-fill text-warning me-1"></i> Temple Dress Code / Guidelines Notice</label>
+                        <textarea name="darshan_notice" class="form-control" rows="2" placeholder="e.g. Please follow traditional temple dress code (Dhoti/Mundu for men, Sarees/Salwar for women)."><?= htmlspecialchars($displayDarshanNotice) ?></textarea>
+                        <div class="form-text small">Leave blank to hide the notice box in the Temple Info popup.</div>
                     </div>
                 </div>
             </div>

@@ -36,6 +36,9 @@ CREATE TABLE `settings` (
   `brand_name` varchar(150) DEFAULT 'Temple Yatra',
   `brand_caption` varchar(200) DEFAULT 'A Divine Journey Together',
   `brand_logo` varchar(255) DEFAULT 'assets/images/temple_logo.png',
+  `darshan_morning_timing` varchar(255) DEFAULT '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)',
+  `darshan_evening_timing` varchar(255) DEFAULT '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)',
+  `darshan_notice` text DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

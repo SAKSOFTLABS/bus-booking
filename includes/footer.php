@@ -108,19 +108,36 @@
                     <p class="text-muted small mb-0"><i class="bi bi-geo-alt-fill text-danger me-1"></i> <?= htmlspecialchars($settings['destination_landmark'] ?? 'East Nada Main Gopuram Arrival Bay') ?></p>
                 </div>
                 <hr class="my-3">
+                <?php
+                $popupMorningTiming = (isset($settings['darshan_morning_timing']) && $settings['darshan_morning_timing'] !== null)
+                    ? trim((string)$settings['darshan_morning_timing'])
+                    : '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)';
+                $popupEveningTiming = (isset($settings['darshan_evening_timing']) && $settings['darshan_evening_timing'] !== null)
+                    ? trim((string)$settings['darshan_evening_timing'])
+                    : '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)';
+                $popupDarshanNotice = (isset($settings['darshan_notice']) && $settings['darshan_notice'] !== null)
+                    ? trim((string)$settings['darshan_notice'])
+                    : 'Please follow traditional temple dress code (Dhoti/Mundu for men, Sarees/Salwar for women).';
+                ?>
+                <?php if ($popupMorningTiming !== '' || $popupEveningTiming !== ''): ?>
                 <div class="mb-3">
                     <label class="small text-muted text-uppercase fw-bold mb-1">Holy Darshan Timings</label>
                     <div class="bg-light p-3 rounded-3 small">
-                        <div class="d-flex align-items-center gap-2 mb-2">
+                        <?php if ($popupMorningTiming !== ''): ?>
+                        <div class="d-flex align-items-center gap-2 <?= ($popupEveningTiming !== '') ? 'mb-2' : '' ?>">
                             <i class="bi bi-sun text-warning fs-5"></i>
-                            <div><strong>Morning Pooja:</strong> 03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)</div>
+                            <div><strong>Morning Pooja:</strong> <?= htmlspecialchars($popupMorningTiming) ?></div>
                         </div>
+                        <?php endif; ?>
+                        <?php if ($popupEveningTiming !== ''): ?>
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-moon-stars text-primary fs-5"></i>
-                            <div><strong>Evening Pooja:</strong> 05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)</div>
+                            <div><strong>Evening Pooja:</strong> <?= htmlspecialchars($popupEveningTiming) ?></div>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
+                <?php endif; ?>
                 <div class="mb-3">
                     <label class="small text-muted text-uppercase fw-bold mb-1">Pilgrimage Helpline</label>
                     <div class="d-flex align-items-center gap-2 text-danger fw-bold">
@@ -128,9 +145,11 @@
                         <span><?= htmlspecialchars($settings['destination_contact'] ?? '+91 94470 10808') ?></span>
                     </div>
                 </div>
+                <?php if ($popupDarshanNotice !== ''): ?>
                 <div class="alert alert-warning mb-0 small">
-                    <i class="bi bi-info-circle-fill me-1"></i> Please follow traditional temple dress code (Dhoti/Mundu for men, Sarees/Salwar for women).
+                    <i class="bi bi-info-circle-fill me-1"></i> <?= nl2br(htmlspecialchars($popupDarshanNotice)) ?>
                 </div>
+                <?php endif; ?>
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-warning rounded-pill px-4 fw-bold text-dark w-100" data-bs-dismiss="modal">Close</button>

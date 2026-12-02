@@ -41,6 +41,9 @@ function installDatabase($forceReset = false) {
             `brand_name` VARCHAR(150) NULL DEFAULT 'Temple Yatra',
             `brand_caption` VARCHAR(200) NULL DEFAULT 'A Divine Journey Together',
             `brand_logo` VARCHAR(255) NULL DEFAULT 'assets/images/temple_logo.png',
+            `darshan_morning_timing` VARCHAR(255) NULL DEFAULT '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)',
+            `darshan_evening_timing` VARCHAR(255) NULL DEFAULT '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)',
+            `darshan_notice` TEXT NULL,
             `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
 

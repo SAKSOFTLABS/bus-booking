@@ -140,16 +140,6 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             <?php endforeach; ?>
         </div>
-
-        <!-- Circular Prev / Next Controls -->
-        <?php if (count($heroSlides) > 1): ?>
-            <button class="carousel-control-prev" type="button" data-bs-target="#templeHeroCarousel" data-bs-slide="prev" aria-label="Previous">
-                <i class="bi bi-chevron-left text-dark"></i>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#templeHeroCarousel" data-bs-slide="next" aria-label="Next">
-                <i class="bi bi-chevron-right text-dark"></i>
-            </button>
-        <?php endif; ?>
     </div>
 </section>
 

@@ -232,7 +232,7 @@ $buses = $db->query("
                             <input type="url" name="image_url" id="busImgInput" class="form-control font-monospace" placeholder="https://images.unsplash.com/...">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Default Rate / Seat (<?= CURRENCY_SYMBOL ?>)</label>
+                            <label class="form-label small fw-bold">Default Rate / Seat (<?= htmlspecialchars(APP_CURRENCY_SYMBOL) ?>)</label>
                             <input type="number" step="0.5" name="default_rate_per_seat" id="busRateInput" class="form-control" value="250.00" min="0" required>
                         </div>
                     </div>

@@ -14,16 +14,34 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $bookingId = (int)($_POST['booking_id'] ?? 0);
-$transactionRef = cleanInput($_POST['transaction_ref'] ?? '');
+$razorpayOrderId = trim((string)($_POST['razorpay_order_id'] ?? ''));
+$razorpayPaymentId = trim((string)($_POST['razorpay_payment_id'] ?? ''));
+$razorpaySignature = trim((string)($_POST['razorpay_signature'] ?? ''));
+$transactionRef = cleanInput($_POST['transaction_ref'] ?? ($razorpayPaymentId ?: $razorpayOrderId));
 $status = cleanInput($_POST['status'] ?? 'success'); // success or failed
-$paymentMethod = cleanInput($_POST['payment_method'] ?? 'card');
-$rawResponse = $_POST['raw_response'] ?? ['method' => $paymentMethod, 'timestamp' => time()];
+$paymentMethod = cleanInput($_POST['payment_method'] ?? (!empty($razorpayOrderId) ? 'razorpay' : 'card'));
+$rawResponse = $_POST['raw_response'] ?? [
+    'method' => $paymentMethod,
+    'razorpay_order_id' => $razorpayOrderId ?: null,
+    'razorpay_payment_id' => $razorpayPaymentId ?: null,
+    'error' => $_POST['error_description'] ?? null,
+    'timestamp' => time()
+];
 
-if (!$bookingId || empty($transactionRef)) {
+if (!$bookingId || (empty($transactionRef) && empty($razorpayOrderId))) {
     jsonResponse(false, 'Booking ID and transaction reference are required');
 }
 
-$confirmResult = PaymentGateway::verifyAndConfirmBooking($bookingId, $transactionRef, $status, $rawResponse);
+$razorpayData = null;
+if (!empty($razorpayOrderId) || !empty($razorpayPaymentId) || !empty($razorpaySignature)) {
+    $razorpayData = [
+        'razorpay_order_id' => $razorpayOrderId,
+        'razorpay_payment_id' => $razorpayPaymentId,
+        'razorpay_signature' => $razorpaySignature
+    ];
+}
+
+$confirmResult = PaymentGateway::verifyAndConfirmBooking($bookingId, $transactionRef, $status, $rawResponse, $razorpayData);
 
 if ($confirmResult['success']) {
     $booking = $confirmResult['booking'];

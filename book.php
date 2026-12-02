@@ -396,6 +396,10 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </div>
 
+<?php if (($settings['payment_gateway_mode'] ?? 'sandbox') === 'live'): ?>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<?php endif; ?>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const tripId = parseInt(document.getElementById('bmsTripId').value);
@@ -650,8 +654,101 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Open Payment Gateway Modal
+    // Open Payment Gateway (Live Razorpay Checkout or Sandbox Simulator)
     function openPaymentModal(data, names) {
+        if (data.payment_order && data.payment_order.mode === 'live') {
+            if (typeof Razorpay === 'undefined') {
+                showToast('Gateway Load Error', 'Razorpay Checkout failed to load. Please disable ad blockers and try again.', 'danger');
+                return;
+            }
+
+            const options = {
+                key: data.payment_order.razorpay_key_id,
+                amount: data.payment_order.amount_paise,
+                currency: data.payment_order.currency || 'INR',
+                name: '<?= addslashes(APP_NAME) ?>',
+                description: `${data.bus_name} • ${data.seats} Devotee(s) (${data.booking_ref})`,
+                order_id: data.payment_order.razorpay_order_id,
+                prefill: {
+                    name: data.customer_name || names[0] || '',
+                    contact: data.customer_phone || ''
+                },
+                notes: {
+                    booking_ref: data.booking_ref,
+                    booking_id: String(data.booking_id),
+                    passengers: names.join(', ')
+                },
+                theme: {
+                    color: '#8b0000'
+                },
+                handler: function (response) {
+                    const submitBtn = document.getElementById('btnSubmitYatraBooking');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying Razorpay Payment...';
+                    }
+
+                    const payFd = new FormData();
+                    payFd.append('booking_id', data.booking_id);
+                    payFd.append('transaction_ref', response.razorpay_payment_id);
+                    payFd.append('razorpay_order_id', response.razorpay_order_id);
+                    payFd.append('razorpay_payment_id', response.razorpay_payment_id);
+                    payFd.append('razorpay_signature', response.razorpay_signature);
+                    payFd.append('status', 'success');
+                    payFd.append('payment_method', 'razorpay');
+
+                    fetch(`${BASE_URL}/api/verify_payment.php`, {
+                        method: 'POST',
+                        body: payFd
+                    })
+                    .then(r => r.json())
+                    .then(confirmData => {
+                        if (confirmData.success) {
+                            showToast('Payment Confirmed', `Booking ${data.booking_ref} confirmed! Redirecting to your ticket...`, 'success');
+                            setTimeout(() => {
+                                window.location.href = confirmData.data.redirect_url;
+                            }, 800);
+                        } else {
+                            if (submitBtn) {
+                                submitBtn.disabled = false;
+                                submitBtn.innerHTML = '<i class="bi bi-shield-lock-fill me-2"></i> Proceed to Secure Payment';
+                            }
+                            showToast('Payment Verification Failed', confirmData.message || 'Verification failed.', 'danger');
+                        }
+                    })
+                    .catch(() => {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<i class="bi bi-shield-lock-fill me-2"></i> Proceed to Secure Payment';
+                        }
+                        showToast('Error', 'Unable to verify payment. Please contact support with your payment ID: ' + response.razorpay_payment_id, 'danger');
+                    });
+                },
+                modal: {
+                    ondismiss: function () {
+                        showToast('Payment Cancelled', 'You closed the Razorpay checkout window before completing payment.', 'warning');
+                    }
+                }
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.on('payment.failed', function (response) {
+                const errDesc = response?.error?.description || 'Payment failed at Razorpay.';
+                const payFd = new FormData();
+                payFd.append('booking_id', data.booking_id);
+                payFd.append('transaction_ref', response?.error?.metadata?.payment_id || data.payment_order.razorpay_order_id);
+                payFd.append('razorpay_order_id', data.payment_order.razorpay_order_id);
+                payFd.append('status', 'failed');
+                payFd.append('payment_method', 'razorpay');
+                payFd.append('error_description', errDesc);
+                fetch(`${BASE_URL}/api/verify_payment.php`, { method: 'POST', body: payFd }).catch(() => {});
+                showToast('Payment Failed', errDesc, 'danger');
+            });
+            rzp.open();
+            return;
+        }
+
+        // Sandbox Simulator Modal
         document.getElementById('modalPayAmount').textContent = data.amount_formatted;
         document.getElementById('modalPayRef').textContent = data.booking_ref;
         document.getElementById('modalPayPassenger').textContent = names.join(', ');

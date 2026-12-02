@@ -115,7 +115,16 @@ try {
     $bookingId = $db->lastInsertId();
 
     // Initiate Payment
-    $paymentOrder = PaymentGateway::initiatePayment($bookingId, $totalAmount, 'INR');
+    $settings = getSystemSettings();
+    $currencyCode = $settings['currency_code'] ?? 'INR';
+    try {
+        $paymentOrder = PaymentGateway::initiatePayment($bookingId, $totalAmount, $currencyCode);
+    } catch (Exception $payEx) {
+        // Mark booking failed so no orphaned pending order remains
+        $db->prepare("UPDATE `bookings` SET `payment_status` = 'failed', `booking_status` = 'cancelled', `cancellation_reason` = ? WHERE id = ?")
+           ->execute([$payEx->getMessage(), $bookingId]);
+        jsonResponse(false, $payEx->getMessage());
+    }
 
     // Auto-login customer in session if not logged in
     if (!AuthService::isCustomerLoggedIn()) {

@@ -51,7 +51,7 @@ function calculateOccupancy($bookedSeats, $totalCapacity) {
 
 // Format Currency
 function formatCurrency($amount) {
-    return CURRENCY_SYMBOL . ' ' . number_format((float)$amount, 2);
+    return APP_CURRENCY_SYMBOL . ' ' . number_format((float)$amount, 2);
 }
 
 // Format Date

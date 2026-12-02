@@ -10,6 +10,47 @@ require_once __DIR__ . '/notification.php';
 class PaymentGateway {
 
     /**
+     * Create an Order on Razorpay API (required for live Razorpay Checkout & signature verification)
+     */
+    private static function createRazorpayOrder($amountPaise, $currency, $receipt, $keyId, $keySecret, $notes = []) {
+        if (!function_exists('curl_init')) {
+            throw new Exception('PHP cURL extension is required for live Razorpay payments.');
+        }
+
+        $payload = [
+            'amount' => (int)$amountPaise,
+            'currency' => strtoupper($currency),
+            'receipt' => $receipt,
+            'notes' => $notes
+        ];
+
+        $ch = curl_init('https://api.razorpay.com/v1/orders');
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch, CURLOPT_USERPWD, $keyId . ':' . $keySecret);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+
+        $response = curl_exec($ch);
+        $curlErr = curl_error($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($curlErr) {
+            throw new Exception('Unable to connect to Razorpay: ' . $curlErr);
+        }
+
+        $decoded = json_decode((string)$response, true);
+        if ($httpCode < 200 || $httpCode >= 300 || empty($decoded['id'])) {
+            $errMsg = $decoded['error']['description'] ?? 'Invalid response from Razorpay Orders API (HTTP ' . $httpCode . ')';
+            throw new Exception('Razorpay Error: ' . $errMsg);
+        }
+
+        return $decoded;
+    }
+
+    /**
      * Create a payment order/session for a booking
      */
     public static function initiatePayment($bookingId, $amount, $currency = 'INR') {
@@ -18,34 +59,74 @@ class PaymentGateway {
         $mode = $settings['payment_gateway_mode'] ?? 'sandbox';
 
         $txRef = 'TXN-' . date('YmdHis') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+        $amountPaise = (int)round(((float)$amount) * 100);
 
-        // Insert payment log
+        if ($mode === 'live') {
+            $keyId = trim(html_entity_decode((string)($settings['razorpay_key_id'] ?? ''), ENT_QUOTES, 'UTF-8'));
+            $keySecret = trim(html_entity_decode((string)($settings['razorpay_key_secret'] ?? ''), ENT_QUOTES, 'UTF-8'));
+
+            if (empty($keyId) || empty($keySecret) || $keyId === 'rzp_test_sampleKey123') {
+                throw new Exception('Razorpay Live Key ID and Key Secret must be configured in Admin Settings.');
+            }
+
+            $rzpOrder = self::createRazorpayOrder(
+                $amountPaise,
+                $currency,
+                $txRef,
+                $keyId,
+                $keySecret,
+                ['booking_id' => (string)$bookingId]
+            );
+
+            $razorpayOrderId = $rzpOrder['id'];
+
+            $stmt = $db->prepare("
+                INSERT INTO `payments` (`booking_id`, `transaction_ref`, `amount`, `gateway`, `status`, `gateway_response`, `created_at`)
+                VALUES (?, ?, ?, 'razorpay', 'initiated', ?, NOW())
+            ");
+            $stmt->execute([$bookingId, $razorpayOrderId, $amount, json_encode($rzpOrder)]);
+            $paymentId = $db->lastInsertId();
+
+            return [
+                'payment_id' => $paymentId,
+                'transaction_ref' => $razorpayOrderId,
+                'razorpay_order_id' => $razorpayOrderId,
+                'amount' => $amount,
+                'amount_paise' => $amountPaise,
+                'currency' => $currency,
+                'mode' => 'live',
+                'razorpay_key_id' => $keyId
+            ];
+        }
+
+        // Sandbox simulator mode
         $stmt = $db->prepare("
             INSERT INTO `payments` (`booking_id`, `transaction_ref`, `amount`, `gateway`, `status`, `created_at`)
-            VALUES (?, ?, ?, ?, 'initiated', NOW())
+            VALUES (?, ?, ?, 'razorpay_simulator', 'initiated', NOW())
         ");
-        $gatewayName = ($mode === 'live') ? 'razorpay' : 'razorpay_simulator';
-        $stmt->execute([$bookingId, $txRef, $amount, $gatewayName]);
+        $stmt->execute([$bookingId, $txRef, $amount]);
         $paymentId = $db->lastInsertId();
 
-        $orderData = [
+        return [
             'payment_id' => $paymentId,
             'transaction_ref' => $txRef,
+            'razorpay_order_id' => null,
             'amount' => $amount,
+            'amount_paise' => $amountPaise,
             'currency' => $currency,
-            'mode' => $mode,
+            'mode' => 'sandbox',
             'razorpay_key_id' => $settings['razorpay_key_id'] ?? 'rzp_test_sampleKey123'
         ];
-
-        return $orderData;
     }
 
     /**
      * Verify payment status and complete booking confirmation
      */
-    public static function verifyAndConfirmBooking($bookingId, $transactionRef, $gatewayStatus = 'success', $rawResponse = []) {
+    public static function verifyAndConfirmBooking($bookingId, $transactionRef, $gatewayStatus = 'success', $rawResponse = [], $razorpayData = null) {
         $db = getDB();
-        
+        $settings = getSystemSettings();
+        $mode = $settings['payment_gateway_mode'] ?? 'sandbox';
+
         try {
             $db->beginTransaction();
 
@@ -64,24 +145,57 @@ class PaymentGateway {
                 return ['success' => true, 'message' => 'Booking already confirmed', 'booking' => $booking];
             }
 
+            $rzpOrderId = trim((string)($razorpayData['razorpay_order_id'] ?? ''));
+            $rzpPaymentId = trim((string)($razorpayData['razorpay_payment_id'] ?? ''));
+            $rzpSignature = trim((string)($razorpayData['razorpay_signature'] ?? ''));
+
+            // Lookup matching payment record
+            $lookupRef = !empty($rzpOrderId) ? $rzpOrderId : $transactionRef;
+            $stmtPayLookup = $db->prepare("SELECT * FROM `payments` WHERE `booking_id` = ? AND `transaction_ref` = ? ORDER BY id DESC LIMIT 1 FOR UPDATE");
+            $stmtPayLookup->execute([$bookingId, $lookupRef]);
+            $paymentRow = $stmtPayLookup->fetch();
+
+            $finalTxRef = !empty($rzpPaymentId) ? $rzpPaymentId : $transactionRef;
+            $paymentMethod = ($mode === 'live' || !empty($rzpOrderId)) ? 'razorpay' : 'online';
+
             if ($gatewayStatus !== 'success') {
                 // Payment failed
                 $stmt = $db->prepare("
                     UPDATE `bookings` 
-                    SET `payment_status` = 'failed', `booking_status` = 'cancelled', `transaction_ref` = ? 
+                    SET `payment_status` = 'failed', `booking_status` = 'cancelled', `transaction_ref` = ?, `payment_method` = ? 
                     WHERE id = ?
                 ");
-                $stmt->execute([$transactionRef, $bookingId]);
+                $stmt->execute([$finalTxRef, $paymentMethod, $bookingId]);
 
-                $stmtPay = $db->prepare("
-                    UPDATE `payments` 
-                    SET `status` = 'failed', `gateway_response` = ? 
-                    WHERE `booking_id` = ? AND `transaction_ref` = ?
-                ");
-                $stmtPay->execute([json_encode($rawResponse), $bookingId, $transactionRef]);
+                if ($paymentRow) {
+                    $stmtPay = $db->prepare("
+                        UPDATE `payments` 
+                        SET `status` = 'failed', `gateway_response` = ? 
+                        WHERE `id` = ?
+                    ");
+                    $stmtPay->execute([json_encode($rawResponse), $paymentRow['id']]);
+                }
 
                 $db->commit();
                 return ['success' => false, 'message' => 'Payment failed or declined'];
+            }
+
+            // Enforce cryptographic Razorpay signature check when in live mode
+            if ($mode === 'live') {
+                if (empty($rzpOrderId) || empty($rzpPaymentId) || empty($rzpSignature)) {
+                    $db->rollBack();
+                    return ['success' => false, 'message' => 'Missing Razorpay payment verification parameters'];
+                }
+
+                if (!$paymentRow) {
+                    $db->rollBack();
+                    return ['success' => false, 'message' => 'Razorpay order record does not match this booking'];
+                }
+
+                if (!self::verifyRazorpaySignature($rzpOrderId, $rzpPaymentId, $rzpSignature)) {
+                    $db->rollBack();
+                    return ['success' => false, 'message' => 'Razorpay payment signature verification failed'];
+                }
             }
 
             // Check trip capacity before confirming
@@ -103,18 +217,20 @@ class PaymentGateway {
             // 1. Update Booking status to PAID & CONFIRMED
             $stmtBook = $db->prepare("
                 UPDATE `bookings` 
-                SET `payment_status` = 'paid', `booking_status` = 'confirmed', `transaction_ref` = ?, `updated_at` = NOW() 
+                SET `payment_status` = 'paid', `booking_status` = 'confirmed', `transaction_ref` = ?, `payment_method` = ?, `updated_at` = NOW() 
                 WHERE id = ?
             ");
-            $stmtBook->execute([$transactionRef, $bookingId]);
+            $stmtBook->execute([$finalTxRef, $paymentMethod, $bookingId]);
 
             // 2. Update Payment record
-            $stmtPay = $db->prepare("
-                UPDATE `payments` 
-                SET `status` = 'success', `gateway_response` = ? 
-                WHERE `booking_id` = ? AND `transaction_ref` = ?
-            ");
-            $stmtPay->execute([json_encode($rawResponse), $bookingId, $transactionRef]);
+            if ($paymentRow) {
+                $stmtPay = $db->prepare("
+                    UPDATE `payments` 
+                    SET `status` = 'success', `transaction_ref` = ?, `gateway_response` = ? 
+                    WHERE `id` = ?
+                ");
+                $stmtPay->execute([$finalTxRef, json_encode($rawResponse), $paymentRow['id']]);
+            }
 
             // 3. Atomically update Trip booked_seats
             $newBookedSeats = $trip['booked_seats'] + $booking['seats_count'];
@@ -161,7 +277,10 @@ class PaymentGateway {
      */
     public static function verifyRazorpaySignature($orderId, $paymentId, $signature) {
         $settings = getSystemSettings();
-        $secret = $settings['razorpay_key_secret'] ?? '';
+        $secret = trim(html_entity_decode((string)($settings['razorpay_key_secret'] ?? ''), ENT_QUOTES, 'UTF-8'));
+        if (empty($secret)) {
+            return false;
+        }
         $expectedSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, $secret);
         return hash_equals($expectedSignature, $signature);
     }

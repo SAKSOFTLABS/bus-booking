@@ -28,7 +28,7 @@ $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
     <script>
         const BASE_URL = '<?= BASE_URL ?>';
-        const CURRENCY_SYMBOL = '<?= CURRENCY_SYMBOL ?>';
+        const CURRENCY_SYMBOL = '<?= htmlspecialchars(APP_CURRENCY_SYMBOL, ENT_QUOTES, 'UTF-8') ?>';
     </script>
 </head>
 <body>

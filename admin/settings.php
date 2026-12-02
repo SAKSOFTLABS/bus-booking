@@ -31,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         exit;
     } elseif ($action === 'save_gateway') {
         $mode = cleanInput($_POST['payment_gateway_mode'] ?? 'sandbox');
-        $keyId = cleanInput($_POST['razorpay_key_id'] ?? '');
-        $keySecret = cleanInput($_POST['razorpay_key_secret'] ?? '');
+        $keyId = trim((string)($_POST['razorpay_key_id'] ?? ''));
+        $keySecret = trim((string)($_POST['razorpay_key_secret'] ?? ''));
 
         $stmt = $db->prepare("
             UPDATE `settings` 
@@ -192,9 +192,14 @@ $settings = getSystemSettings();
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Gateway Mode</label>
                         <select name="payment_gateway_mode" class="form-select">
-                            <option value="sandbox" <?= ($settings['payment_gateway_mode'] === 'sandbox') ? 'selected' : '' ?>>Interactive Sandbox Simulator (Recommended for testing)</option>
-                            <option value="live" <?= ($settings['payment_gateway_mode'] === 'live') ? 'selected' : '' ?>>Live Razorpay Payment Gateway</option>
+                            <option value="sandbox" <?= ($settings['payment_gateway_mode'] === 'sandbox') ? 'selected' : '' ?>>Interactive Sandbox Simulator (Built-in Mock Modal)</option>
+                            <option value="live" <?= ($settings['payment_gateway_mode'] === 'live') ? 'selected' : '' ?>>Razorpay Checkout (Uses Key ID & Secret below)</option>
                         </select>
+                        <?php if (($settings['payment_gateway_mode'] ?? 'sandbox') !== 'live' && str_starts_with((string)($settings['razorpay_key_id'] ?? ''), 'rzp_live_')): ?>
+                            <div class="alert alert-warning py-2 px-3 small mt-2 mb-0">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> You have a <strong>Live Razorpay Key</strong> entered, but Gateway Mode is still set to <strong>Sandbox Simulator</strong>. Switch Gateway Mode to <strong>Razorpay Checkout</strong> and save to go live.
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <div class="mb-3">

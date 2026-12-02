@@ -35,7 +35,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/admin.css">
     <script>
         const BASE_URL = '<?= BASE_URL ?>';
-        const CURRENCY_SYMBOL = '<?= CURRENCY_SYMBOL ?>';
+        const CURRENCY_SYMBOL = '<?= htmlspecialchars(APP_CURRENCY_SYMBOL, ENT_QUOTES, 'UTF-8') ?>';
     </script>
 </head>
 <body class="admin-body">

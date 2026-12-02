@@ -234,7 +234,7 @@ $allPickups = $db->query("SELECT * FROM `pickup_points` WHERE is_active = 1 ORDE
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Rate Per Seat (<?= CURRENCY_SYMBOL ?>) <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold">Rate Per Seat (<?= htmlspecialchars(APP_CURRENCY_SYMBOL) ?>) <span class="text-danger">*</span></label>
                             <input type="number" step="0.5" name="rate_per_seat" id="tripRateInput" class="form-control" value="250.00" min="1" required>
                         </div>
                     </div>

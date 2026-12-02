@@ -13,11 +13,11 @@
                     </div>
                     <div>
                         <span class="fs-4 fw-bold text-white"><?= APP_NAME ?></span>
-                        <div class="text-warning small">ॐ सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः</div>
+                        <div class="text-warning small">A Divine Journey Together • Sacred Pilgrimage Service</div>
                     </div>
                 </div>
                 <p class="text-white-50 small">
-                    Dedicated temple pilgrimage express bus services. Travel with divine peace, sacred bhajan chanting, comfortable seating, and punctual arrival for holy Temple Darshan.
+                    Dedicated temple pilgrimage express bus services. Travel with divine peace, devotional music, comfortable seating, and punctual arrival for holy Temple Darshan.
                 </p>
                 <div class="d-flex gap-2 flex-wrap">
                     <span class="badge bg-warning text-dark fw-bold">Daily Temple Special</span>
@@ -40,7 +40,7 @@
                 <h6 class="text-warning fw-bold mb-3"><i class="bi bi-geo-alt-fill me-1"></i> Sacred Temple Destination</h6>
                 <div class="card bg-dark bg-opacity-50 border-warning p-3 text-white small">
                     <div class="d-flex align-items-start gap-2">
-                        <span class="text-warning fs-4">ॐ</span>
+                        <i class="bi bi-bank2 text-warning fs-4 mt-1"></i>
                         <div>
                             <strong class="text-warning fs-6"><?= htmlspecialchars($settings['destination_name'] ?? 'Sacred Temple Destination') ?></strong>
                             <div class="mt-1 text-white-50"><i class="bi bi-pin-map text-warning me-1"></i> <?= htmlspecialchars($settings['destination_landmark'] ?? '') ?></div>
@@ -56,10 +56,10 @@
 
         <div class="row align-items-center small text-white-50">
             <div class="col-md-6 text-center text-md-start">
-                &copy; <?= date('Y') ?> TempleYatra. Holy Pilgrimage Transport Services.
+                &copy; <?= date('Y') ?> Temple Yatra. Holy Pilgrimage Transport Services.
             </div>
             <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
-                <span class="text-warning">Har Har Mahadev • Swamiye Saranam Ayyappa • Om Namo Narayanaya</span>
+                <span class="text-warning">Comfortable, Safe & Punctual Pilgrimage Bus Services</span>
             </div>
         </div>
     </div>
@@ -95,7 +95,7 @@
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom bg-warning bg-opacity-10">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="fs-4 text-warning">🛕</span>
+                    <i class="bi bi-bank2 text-warning fs-4"></i>
                     <div>
                         <h5 class="modal-title fw-bold text-dark mb-0" id="templeInfoModalLabel">Temple Darshan Details</h5>
                         <small class="text-muted">Auspicious Pilgrimage Information</small>
@@ -146,11 +146,11 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom bg-light">
-                <h5 class="modal-title fw-bold text-dark mb-0" id="aboutYatraModalLabel">About TempleYatra</h5>
+                <h5 class="modal-title fw-bold text-dark mb-0" id="aboutYatraModalLabel">About Temple Yatra</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 text-muted small">
-                <p><strong>TempleYatra</strong> is dedicated to organizing convenient, safe, and spiritually enriching bus transit directly from your boarding stops to the sacred temple.</p>
+                <p><strong>Temple Yatra</strong> is dedicated to organizing convenient, safe, and spiritually enriching bus transit directly from your boarding stops to the sacred temple.</p>
                 <div class="d-flex flex-column gap-2 my-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-check-circle-fill text-success"></i> Direct travel to temple gates without transit changes

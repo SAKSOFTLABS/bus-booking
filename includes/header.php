@@ -37,7 +37,7 @@ $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
 <div class="top-announcement-bar py-1 px-3">
     <div class="container d-flex justify-content-between align-items-center small flex-wrap gap-2">
         <div>
-            <span class="text-warning fw-bold fs-6">ॐ</span>
+            <i class="bi bi-bank2 text-warning me-1"></i>
             <strong>Sacred Destination:</strong> <?= htmlspecialchars($destName) ?>
         </div>
         <div class="d-none d-md-flex gap-3 align-items-center">
@@ -47,14 +47,14 @@ $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
     </div>
 </div>
 
-<!-- Main Navigation Bar (TempleYatra Brand & Layout) -->
+<!-- Main Navigation Bar (Temple Yatra Brand & Layout) -->
 <nav class="navbar navbar-expand-lg temple-header-bar sticky-top shadow-sm py-2">
     <div class="container">
         <!-- Brand Logo & Title -->
         <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none py-1" href="<?= BASE_URL ?>/index.php">
             <img src="<?= BASE_URL ?>/assets/images/temple_logo.png" alt="Temple" class="temple-logo-mark" onerror="this.outerHTML='<span class=\'fs-3 text-warning\'>🛕</span>'">
             <div>
-                <span class="brand-title-temple d-block">TempleYatra</span>
+                <span class="brand-title-temple d-block">Temple Yatra</span>
                 <span class="brand-subtitle-temple d-block">A Divine Journey Together</span>
             </div>
         </a>
@@ -128,7 +128,7 @@ $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
         <div class="d-flex align-items-center gap-2">
             <img src="<?= BASE_URL ?>/assets/images/temple_logo.png" alt="Temple" class="temple-logo-mark" onerror="this.outerHTML='<span class=\'fs-3 text-warning\'>🛕</span>'">
             <div>
-                <h5 class="brand-title-temple mb-0" id="mobileMenuLabel">TempleYatra</h5>
+                <h5 class="brand-title-temple mb-0" id="mobileMenuLabel">Temple Yatra</h5>
                 <span class="brand-subtitle-temple">A Divine Journey Together</span>
             </div>
         </div>
@@ -158,7 +158,7 @@ $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
             </li>
             <li class="nav-item">
                 <a class="nav-link text-dark fw-bold fs-5 py-2" href="#" data-bs-toggle="modal" data-bs-target="#aboutYatraModal" data-bs-dismiss="offcanvas">
-                    <i class="bi bi-info-circle text-primary me-2"></i> About TempleYatra
+                    <i class="bi bi-info-circle text-primary me-2"></i> About Temple Yatra
                 </a>
             </li>
             <li class="nav-item">

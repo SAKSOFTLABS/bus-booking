@@ -75,4 +75,4 @@ function getSystemSettings() {
 
 $GLOBALS['SETTINGS'] = getSystemSettings();
 define('CURRENCY_SYMBOL', $GLOBALS['SETTINGS']['currency_symbol'] ?? '₹');
-define('APP_NAME', 'Divya Yatra Express');
+define('APP_NAME', 'Temple Yatra');

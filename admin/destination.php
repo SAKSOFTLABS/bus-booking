@@ -69,8 +69,8 @@ $settings = getSystemSettings();
                 </div>
                 <div class="card-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Hero Spiritual Badge Mantra</label>
-                        <input type="text" name="hero_badge_text" class="form-control" value="<?= htmlspecialchars($settings['hero_badge_text'] ?? '') ?>" placeholder="e.g. ॐ Om Namo Bhagavate Vasudevaya • Daily Temple Special">
+                        <label class="form-label small fw-bold">Hero Spiritual Badge Subtitle</label>
+                        <input type="text" name="hero_badge_text" class="form-control" value="<?= htmlspecialchars($settings['hero_badge_text'] ?? '') ?>" placeholder="e.g. Daily Temple Special • Safe & Punctual Transit">
                     </div>
 
                     <div class="mb-3">
@@ -154,7 +154,7 @@ $settings = getSystemSettings();
             </div>
             <div class="card-body p-4">
                 <div class="p-3 bg-light rounded-3 border mb-3">
-                    <span class="badge bg-warning text-dark mb-1 small"><?= htmlspecialchars($settings['hero_badge_text'] ?? 'ॐ Devotional Badge') ?></span>
+                    <span class="badge bg-warning text-dark mb-1 small"><?= htmlspecialchars($settings['hero_badge_text'] ?? 'Daily Temple Special') ?></span>
                     <h5 class="fw-bold text-navy mt-1"><?= htmlspecialchars($settings['hero_title']) ?></h5>
                     <p class="small text-muted"><?= htmlspecialchars($settings['hero_subtitle']) ?></p>
                     <a href="#" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold disabled">
@@ -164,7 +164,7 @@ $settings = getSystemSettings();
 
                 <div class="p-3 bg-danger bg-opacity-10 border border-danger rounded-3">
                     <div class="d-flex align-items-center gap-1 text-danger fw-bold small mb-1">
-                        <span class="fs-5">ॐ</span> Fixed Temple Destination
+                        <i class="bi bi-bank2 me-1"></i> Fixed Temple Destination
                     </div>
                     <strong class="text-navy d-block"><?= htmlspecialchars($settings['destination_name']) ?></strong>
                     <div class="small text-muted mt-1"><?= htmlspecialchars($settings['destination_landmark']) ?></div>

@@ -26,9 +26,9 @@ CREATE TABLE `settings` (
   `currency_symbol` varchar(10) NOT NULL DEFAULT '₹',
   `currency_code` varchar(10) NOT NULL DEFAULT 'INR',
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `hero_title` varchar(255) DEFAULT 'Divya Darshan Yatra to Sri Padmanabhaswamy Temple',
+  `hero_title` varchar(255) DEFAULT 'Visit the Divine Abode - Temple Yatra',
   `hero_subtitle` text DEFAULT NULL,
-  `hero_badge_text` varchar(150) DEFAULT 'ॐ Om Namo Narayanaya • Sacred Temple Pilgrimage',
+  `hero_badge_text` varchar(150) DEFAULT 'Temple Pilgrimage Express • Daily Service',
   `hero_image_url` varchar(255) DEFAULT NULL,
   `hero_btn_text` varchar(100) DEFAULT 'Explore Yatra Buses',
   `hero_btn_link` varchar(255) DEFAULT '#available-buses',
@@ -37,7 +37,7 @@ CREATE TABLE `settings` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `settings` (`id`, `destination_name`, `destination_landmark`, `destination_address`, `destination_contact`, `occupancy_threshold`, `admin_alert_phone`, `admin_alert_email`, `payment_gateway_mode`, `razorpay_key_id`, `razorpay_key_secret`, `notification_mode`, `sms_provider`, `sms_api_key`, `sms_sender_id`, `whatsapp_provider`, `whatsapp_api_token`, `whatsapp_phone_number_id`, `currency_symbol`, `currency_code`, `updated_at`, `hero_title`, `hero_subtitle`, `hero_badge_text`, `hero_image_url`, `hero_btn_text`, `hero_btn_link`, `temple_darshan_info`) VALUES
-('1', 'Sree Nagaraja Kshethram, Perumbavoor', 'East Nada (Kizhakkekotta) Main Gopuram Arrival Bay', 'West Nada, Fort, East Fort, Perumbavoor, Ernakulam, Kerala 695023', '+91 94470 10808 / +91 98470 12345', '70.00', '+91 98765 43210', 'admin@busbooking.local', 'sandbox', 'rzp_test_sampleKey123', 'rzp_test_sampleSecret456', 'simulation', 'simulation', NULL, 'BUSTRV', 'simulation', NULL, NULL, '₹', 'INR', '2026-10-12 21:59:52', 'Divya Darshanam Yatra to Sree Nagaraja Kshethram', 'Comfortable daily sacred temple transit with peaceful devotional atmosphere, divine chants, and timely arrival for auspicious morning and evening Darshan.', 'ॐ Sree Nagaraja Kshethram • Daily Yatra Special', 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&amp;fit=crop&amp;w=1200&amp;q=80', 'Book Yatra Bus Now', '#available-buses', 'Morning Darshan: 03:30 AM to 12:00 PM | Evening Deeparadhana: 05:00 PM to 08:30 PM. Traditional temple attire recommended.');
+('1', 'Sree Nagaraja Kshethram, Perumbavoor', 'East Nada (Kizhakkekotta) Main Gopuram Arrival Bay', 'West Nada, Fort, East Fort, Perumbavoor, Ernakulam, Kerala 695023', '+91 94470 10808 / +91 98470 12345', '70.00', '+91 98765 43210', 'admin@busbooking.local', 'sandbox', 'rzp_test_sampleKey123', 'rzp_test_sampleSecret456', 'simulation', 'simulation', NULL, 'BUSTRV', 'simulation', NULL, NULL, '₹', 'INR', '2026-10-12 21:59:52', 'Visit the Divine Abode - Temple Yatra', 'Comfortable daily sacred temple transit with peaceful devotional atmosphere, divine chants, and timely arrival for auspicious morning and evening Darshan.', 'Temple Pilgrimage Express • Daily Service', 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&amp;fit=crop&amp;w=1200&amp;q=80', 'Book Yatra Bus Now', '#available-buses', 'Morning Darshan: 03:30 AM to 12:00 PM | Evening Deeparadhana: 05:00 PM to 08:30 PM. Traditional temple attire recommended.');
 
 DROP TABLE IF EXISTS `admins`;
 CREATE TABLE `admins` (

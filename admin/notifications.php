@@ -4,7 +4,7 @@
  */
 
 require_once __DIR__ . '/includes/header.php';
-require_once __DIR__ . '/../../includes/notification.php';
+require_once __DIR__ . '/../includes/notification.php';
 
 $db = getDB();
 
@@ -177,7 +177,7 @@ $total70Alerts = $db->query("SELECT COUNT(*) FROM `notification_logs` WHERE even
                         <tr><td colspan="7" class="text-center py-4 text-muted">No notification logs match your filter.</td></tr>
                     <?php else: ?>
                         <?php foreach ($logs as $l): 
-                            $isWA = ($l->channel ?? $l['channel']) === 'whatsapp';
+                            $isWA = ($l['channel'] ?? '') === 'whatsapp';
                             $is70 = ($l['event_type'] === 'occupancy_70_alert');
                         ?>
                             <tr class="<?= $is70 ? 'table-warning bg-opacity-25' : '' ?>">

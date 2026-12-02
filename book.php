@@ -504,7 +504,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     // Show simulation popup
                     if (data.data?.debug_otp) {
-                        showNotificationToast('sms', `[SIMULATED SMS - ${phone}] Your Divya Yatra verification OTP is: ${data.data.debug_otp}. Valid for 10 minutes.`);
+                        showNotificationToast('sms', `[SIMULATED SMS - ${phone}] Your Temple Yatra verification OTP is: ${data.data.debug_otp}. Valid for 10 minutes.`);
                         if (enteredOtpCode) enteredOtpCode.value = data.data.debug_otp;
                     }
                 } else {
@@ -680,7 +680,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(r => r.json())
                 .then(confirmData => {
                     if (confirmData.success) {
-                        showNotificationToast('sms', `Har Har Mahadev! Payment Verified: ${data.booking_ref}. Sacred Yatra passes confirmed for ${data.seats} devotee(s). Show ticket pass upon boarding.`);
+                        showNotificationToast('sms', `Booking Confirmed: ${data.booking_ref}. Sacred Temple Yatra passes confirmed for ${data.seats} devotee(s). Show ticket pass upon boarding.`);
                         setTimeout(() => {
                             window.location.href = confirmData.data.redirect_url;
                         }, 1000);

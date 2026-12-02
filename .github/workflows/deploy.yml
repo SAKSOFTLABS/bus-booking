@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   web-deploy:
@@ -20,10 +21,15 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           server-dir: public_html/bus/
+          security: loose
           exclude: |
             **/.git*
             **/.git*/**
+            **/.github/**
             **/tests/**
             **/scratch/**
+            config/db.prod.php
+            config/db.prod.example.php
+            database.sql
             README.md
             install.php

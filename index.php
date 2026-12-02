@@ -57,13 +57,13 @@ while ($row = $busPickupStmt->fetch()) {
 $heroSlidesStmt = $db->query("SELECT * FROM `hero_slides` WHERE is_active = 1 ORDER BY display_order ASC, id ASC");
 $heroSlides = $heroSlidesStmt->fetchAll();
 if (empty($heroSlides)) {
-    // Fallback single slide
+    // Fallback single slide from Fixed Destination / Hero settings
     $heroSlides = [[
-        'title' => 'Visit the Divine Abode',
-        'subtitle' => 'Comfortable and Safe Bus Travel to Your Favourite Temple',
-        'image_url' => BASE_URL . '/assets/images/hero_temple_bg.png',
-        'link_url' => '#available-buses',
-        'button_text' => 'Book Your Darshan'
+        'title' => !empty($settings['hero_title']) ? $settings['hero_title'] : 'Visit the Divine Abode',
+        'subtitle' => !empty($settings['hero_subtitle']) ? $settings['hero_subtitle'] : 'Comfortable and Safe Bus Travel to Your Favourite Temple',
+        'image_url' => !empty($settings['hero_image_url']) ? $settings['hero_image_url'] : BASE_URL . '/assets/images/hero_temple_bg.png',
+        'link_url' => !empty($settings['hero_btn_link']) ? $settings['hero_btn_link'] : '#available-buses',
+        'button_text' => !empty($settings['hero_btn_text']) ? $settings['hero_btn_text'] : 'Book Your Darshan'
     ]];
 }
 
@@ -117,7 +117,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="container h-100">
                         <div class="hero-mockup-content">
                             <!-- Spiritual Journey Sub-badge -->
-                            <div class="hero-pretitle">SPIRITUAL JOURNEY</div>
+                            <div class="hero-pretitle"><?= htmlspecialchars(!empty($heroBadgeText) ? $heroBadgeText : 'SPIRITUAL JOURNEY') ?></div>
 
                             <!-- Main Headline -->
                             <h1 class="hero-main-title">

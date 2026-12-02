@@ -8,19 +8,19 @@ require_once __DIR__ . '/includes/header.php';
 $db = getDB();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_destination') {
-    $name = cleanInput($_POST['destination_name'] ?? '');
-    $landmark = cleanInput($_POST['destination_landmark'] ?? '');
-    $address = cleanInput($_POST['destination_address'] ?? '');
-    $contact = cleanInput($_POST['destination_contact'] ?? '');
+    $name = trim((string)($_POST['destination_name'] ?? ''));
+    $landmark = trim((string)($_POST['destination_landmark'] ?? ''));
+    $address = trim((string)($_POST['destination_address'] ?? ''));
+    $contact = trim((string)($_POST['destination_contact'] ?? ''));
 
     // Hero Section fields
-    $heroTitle = cleanInput($_POST['hero_title'] ?? '');
-    $heroSubtitle = cleanInput($_POST['hero_subtitle'] ?? '');
-    $heroBadge = cleanInput($_POST['hero_badge_text'] ?? '');
-    $heroBtnText = cleanInput($_POST['hero_btn_text'] ?? 'Book Yatra Bus Now');
-    $heroBtnLink = cleanInput($_POST['hero_btn_link'] ?? '#available-buses');
-    $heroImage = cleanInput($_POST['hero_image_url'] ?? '');
-    $darshanInfo = cleanInput($_POST['temple_darshan_info'] ?? '');
+    $heroTitle = trim((string)($_POST['hero_title'] ?? ''));
+    $heroSubtitle = trim((string)($_POST['hero_subtitle'] ?? ''));
+    $heroBadge = trim((string)($_POST['hero_badge_text'] ?? ''));
+    $heroBtnText = trim((string)($_POST['hero_btn_text'] ?? 'Book Yatra Bus Now'));
+    $heroBtnLink = trim((string)($_POST['hero_btn_link'] ?? '#available-buses'));
+    $heroImage = trim((string)($_POST['hero_image_url'] ?? ''));
+    $darshanInfo = trim((string)($_POST['temple_darshan_info'] ?? ''));
 
     if (empty($name)) {
         setFlash('error', 'Destination temple name is required.');

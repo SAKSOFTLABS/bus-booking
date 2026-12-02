@@ -9,6 +9,8 @@ require_once __DIR__ . '/auth.php';
 $settings = getSystemSettings();
 $customer = AuthService::getCustomer();
 $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
+$heroBadgeText = trim(html_entity_decode((string)($settings['hero_badge_text'] ?? ''), ENT_QUOTES, 'UTF-8'));
+$heroBannerTitle = trim(html_entity_decode((string)($settings['hero_title'] ?? ''), ENT_QUOTES, 'UTF-8'));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,12 +38,22 @@ $destName = $settings['destination_name'] ?? 'Predefined Temple Destination';
 <!-- Devotional Top Banner Bar -->
 <div class="top-announcement-bar py-1 px-3">
     <div class="container d-flex justify-content-between align-items-center small flex-wrap gap-2">
-        <div>
-            <i class="bi bi-bank2 text-warning me-1"></i>
-            <strong>Sacred Destination:</strong> <?= htmlspecialchars($destName) ?>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <i class="bi bi-bank2 text-warning"></i>
+            <?php if (!empty($heroBannerTitle)): ?>
+                <strong><?= htmlspecialchars($heroBannerTitle) ?></strong>
+            <?php else: ?>
+                <strong>Sacred Destination:</strong> <?= htmlspecialchars($destName) ?>
+            <?php endif; ?>
+            <?php if (!empty($heroBadgeText)): ?>
+                <span class="badge bg-warning text-dark fw-semibold"><?= htmlspecialchars($heroBadgeText) ?></span>
+            <?php endif; ?>
+            <?php if (!empty($heroBannerTitle) && !empty($destName)): ?>
+                <span class="text-white-50 d-none d-lg-inline">|</span>
+                <span class="d-none d-lg-inline"><strong>Destination:</strong> <?= htmlspecialchars($destName) ?></span>
+            <?php endif; ?>
         </div>
         <div class="d-none d-md-flex gap-3 align-items-center">
-            <span><i class="bi bi-clock-history me-1 text-warning"></i> Darshan Timely Arrival</span>
             <span><i class="bi bi-telephone-fill me-1 text-warning"></i> Yatra Helpline: <?= htmlspecialchars($settings['destination_contact'] ?? '+91 94470 10808') ?></span>
         </div>
     </div>

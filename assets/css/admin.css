@@ -13,6 +13,14 @@ body.admin-body {
     color: #1e293b;
 }
 
+.bg-navy {
+    background-color: #0f172a !important;
+}
+
+.text-navy {
+    color: #0f172a !important;
+}
+
 .admin-wrapper {
     display: flex;
     min-height: 100vh;

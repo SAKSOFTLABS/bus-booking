@@ -396,6 +396,7 @@
         if (!panel) return;
 
         if (!isWebPushSupported()) {
+            panel.classList.remove('d-none');
             if (isIosDevice() && !isStandalonePwa()) {
                 panel.innerHTML = `
                     <div class="d-flex align-items-start gap-2">
@@ -420,6 +421,7 @@
 
         const perm = Notification.permission;
         if (perm === 'denied') {
+            panel.classList.remove('d-none');
             panel.innerHTML = `
                 <div class="d-flex align-items-start gap-2">
                     <i class="bi bi-bell-slash-fill text-danger fs-5 mt-1"></i>
@@ -440,21 +442,10 @@
         }
 
         if (perm === 'granted' && sub) {
-            panel.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle me-1"></i>Subscribed</span>
-                        <span class="small fw-semibold text-dark">Instant Yatra Alerts Active</span>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill" id="mkPushTestSoundBtn" title="Play Temple Bell Notification Sound">
-                        <i class="bi bi-volume-up-fill me-1"></i>Test Sound
-                    </button>
-                </div>`;
-            const testSoundBtn = document.getElementById('mkPushTestSoundBtn');
-            if (testSoundBtn) {
-                testSoundBtn.addEventListener('click', () => playNotificationSound());
-            }
+            panel.innerHTML = '';
+            panel.classList.add('d-none');
         } else {
+            panel.classList.remove('d-none');
             panel.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                     <div>

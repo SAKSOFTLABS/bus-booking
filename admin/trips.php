@@ -83,16 +83,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
+// Filters (Bus Name, Date, Status)
+$filterStatus = cleanInput($_GET['status'] ?? '');
+$filterBus = (int)($_GET['bus_id'] ?? 0);
+$filterDate = cleanInput($_GET['date'] ?? '');
+
+$where = ["1=1"];
+$params = [];
+
+if (in_array($filterStatus, ['scheduled', 'completed', 'cancelled'], true)) {
+    $where[] = "t.status = ?";
+    $params[] = $filterStatus;
+}
+if ($filterBus > 0) {
+    $where[] = "t.bus_id = ?";
+    $params[] = $filterBus;
+}
+if (!empty($filterDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filterDate)) {
+    $where[] = "t.trip_date = ?";
+    $params[] = $filterDate;
+}
+
+$whereSql = implode(' AND ', $where);
+
 // Fetch Trips
-$trips = $db->query("
+$tripStmt = $db->prepare("
     SELECT t.*, b.name as bus_name, b.registration_number,
            (SELECT COUNT(*) FROM `bookings` bks WHERE bks.trip_id = t.id AND bks.booking_status = 'confirmed') as booking_count
     FROM `trips` t
     JOIN `buses` b ON t.bus_id = b.id
+    WHERE {$whereSql}
     ORDER BY t.trip_date DESC, t.departure_time ASC
-")->fetchAll();
+");
+$tripStmt->execute($params);
+$trips = $tripStmt->fetchAll();
 
-// Fetch active buses & pickup points for the modal
+// Fetch buses & pickup points for filter dropdown and modal
+$allBuses = $db->query("SELECT id, name, registration_number FROM `buses` ORDER BY name ASC")->fetchAll();
 $activeBuses = $db->query("SELECT * FROM `buses` WHERE is_active = 1 ORDER BY name ASC")->fetchAll();
 $allPickups = $db->query("SELECT * FROM `pickup_points` WHERE is_active = 1 ORDER BY display_order ASC")->fetchAll();
 ?>
@@ -105,6 +132,44 @@ $allPickups = $db->query("SELECT * FROM `pickup_points` WHERE is_active = 1 ORDE
     <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#tripModal">
         <i class="bi bi-calendar-plus me-1"></i> Schedule New Trip
     </button>
+</div>
+
+<!-- Filter Bar Card -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1">Bus Name</label>
+                <select name="bus_id" class="form-select form-select-sm">
+                    <option value="">-- All Buses --</option>
+                    <?php foreach ($allBuses as $b): ?>
+                        <option value="<?= $b['id'] ?>" <?= ($filterBus == $b['id']) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($b['name']) ?> (<?= htmlspecialchars($b['registration_number']) ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Trip Date</label>
+                <input type="date" name="date" class="form-control form-control-sm" value="<?= htmlspecialchars($filterDate) ?>">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">-- All Statuses --</option>
+                    <option value="scheduled" <?= ($filterStatus === 'scheduled') ? 'selected' : '' ?>>Scheduled</option>
+                    <option value="completed" <?= ($filterStatus === 'completed') ? 'selected' : '' ?>>Completed</option>
+                    <option value="cancelled" <?= ($filterStatus === 'cancelled') ? 'selected' : '' ?>>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-bold">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                <a href="<?= BASE_URL ?>/admin/trips.php" class="btn btn-light btn-sm rounded-pill border">Reset</a>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Trips Table Card -->

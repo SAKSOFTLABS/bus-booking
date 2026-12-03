@@ -361,7 +361,6 @@
                     if (actions) actions.classList.add('d-none');
                     setTimeout(() => hidePermissionPopup('granted'), 2100);
                 }
-                await refreshNotificationCenterStatus();
             } else if (permission === 'denied') {
                 localStorage.setItem(STORAGE_DECISION_KEY, 'denied');
                 const deniedHint = '<i class="bi bi-shield-exclamation me-1"></i> Notifications are blocked in your browser. To enable later, open <strong>Browser Site Settings</strong> (lock/info icon in address bar) &rarr; allow <strong>Notifications</strong>.';
@@ -372,13 +371,11 @@
                     const laterBtn = document.getElementById('mkPushLaterBtn');
                     if (laterBtn) laterBtn.textContent = 'Close';
                 }
-                await refreshNotificationCenterStatus();
             } else {
                 // User dismissed native dialog without deciding
                 if (source === 'popup') {
                     hidePermissionPopup('dismissed');
                 }
-                await refreshNotificationCenterStatus();
             }
         } catch (err) {
             if (source === 'popup') {
@@ -387,78 +384,6 @@
                     triggerBtn.disabled = false;
                     triggerBtn.innerHTML = triggerBtn.dataset.origHtml || 'Enable Notifications';
                 }
-            }
-        }
-    }
-
-    async function refreshNotificationCenterStatus() {
-        const panel = document.getElementById('mkPushCenterStatusCard');
-        if (!panel) return;
-
-        if (!isWebPushSupported()) {
-            panel.classList.remove('d-none');
-            if (isIosDevice() && !isStandalonePwa()) {
-                panel.innerHTML = `
-                    <div class="d-flex align-items-start gap-2">
-                        <i class="bi bi-phone text-warning fs-5 mt-1"></i>
-                        <div>
-                            <div class="fw-bold text-dark small">iPhone / iPad Safari Notice</div>
-                            <div class="text-muted small">To receive Web Push alerts on iOS (16.4+), tap <strong>Share &rarr; Add to Home Screen</strong> first, then open the app and enable notifications.</div>
-                        </div>
-                    </div>`;
-            } else {
-                panel.innerHTML = `
-                    <div class="d-flex align-items-start gap-2">
-                        <i class="bi bi-info-circle text-secondary fs-5 mt-1"></i>
-                        <div>
-                            <div class="fw-bold text-dark small">Browser Alerts Unavailable</div>
-                            <div class="text-muted small">Your current browser does not support background Web Push notifications. You will still receive SMS &amp; WhatsApp updates for bookings.</div>
-                        </div>
-                    </div>`;
-            }
-            return;
-        }
-
-        const perm = Notification.permission;
-        if (perm === 'denied') {
-            panel.classList.remove('d-none');
-            panel.innerHTML = `
-                <div class="d-flex align-items-start gap-2">
-                    <i class="bi bi-bell-slash-fill text-danger fs-5 mt-1"></i>
-                    <div>
-                        <div class="fw-bold text-dark small">Browser Notifications Blocked</div>
-                        <div class="text-muted small mb-0">You previously blocked alerts. To re-enable anytime, click the lock/settings icon in your browser's address bar and set <strong>Notifications</strong> to <strong>Allow</strong>.</div>
-                    </div>
-                </div>`;
-            return;
-        }
-
-        let sub = null;
-        try {
-            const reg = await getOrRegisterServiceWorker();
-            sub = await reg.pushManager.getSubscription();
-        } catch (e) {
-            sub = null;
-        }
-
-        if (perm === 'granted' && sub) {
-            panel.innerHTML = '';
-            panel.classList.add('d-none');
-        } else {
-            panel.classList.remove('d-none');
-            panel.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                    <div>
-                        <div class="fw-bold text-dark small">Trip &amp; Departure Alerts</div>
-                        <div class="text-muted small">Receive instant updates even when closed.</div>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" id="mkPushCenterEnableBtn">
-                        <i class="bi bi-bell-fill me-1"></i>Enable
-                    </button>
-                </div>`;
-            const enableBtn = document.getElementById('mkPushCenterEnableBtn');
-            if (enableBtn) {
-                enableBtn.addEventListener('click', () => handleEnableClick(enableBtn, 'center'));
             }
         }
     }
@@ -491,7 +416,6 @@
             markAllBtn.addEventListener('click', () => markNotificationsRead([]));
         }
 
-        await refreshNotificationCenterStatus();
         await refreshHeaderNotifications();
 
         if (!isWebPushSupported()) {

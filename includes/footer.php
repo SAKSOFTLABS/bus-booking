@@ -204,7 +204,6 @@
             </div>
             <div class="modal-body p-4">
                 <div class="d-flex flex-column gap-3">
-                    <div id="mkPushCenterStatusCard" class="p-3 rounded-3 border bg-white shadow-sm d-none"></div>
                     <div class="d-flex justify-content-between align-items-center pt-1">
                         <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.4px;">Your Notifications</span>
                         <button type="button" id="mkHeaderMarkAllReadBtn" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" style="color: #881337;">

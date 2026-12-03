@@ -1,28 +1,106 @@
 <?php
 /**
- * Bus Management Module - Fleet, Images, Amenities & Types
+ * Bus Management Module - Fleet, Browse & Upload Images, Amenities & Types
  */
 
 require_once __DIR__ . '/includes/header.php';
 
 $db = getDB();
 
+// Helper: Resolve stored bus image path to displayable URL inside /admin/
+function resolveBusImageDisplayUrl($path) {
+    $path = trim((string)$path);
+    if (empty($path)) {
+        return BASE_URL . '/assets/images/bus1_mockup.png';
+    }
+    if (preg_match('#^https?://#i', $path) || str_starts_with($path, '/')) {
+        return $path;
+    }
+    return BASE_URL . '/' . ltrim($path, '/');
+}
+
+// Helper: Clean up old uploaded bus photo if replaced
+function cleanupUploadedBusImage($path) {
+    $path = trim((string)$path);
+    if (str_starts_with($path, 'assets/images/uploads/')) {
+        $absPath = ROOT_PATH . '/' . $path;
+        if (is_file($absPath)) {
+            @unlink($absPath);
+        }
+    }
+}
+
 // Handle Add / Edit Bus POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $action = $_POST['action'];
 
     if ($action === 'create' || $action === 'update') {
-        $name = cleanInput($_POST['name'] ?? '');
-        $regNo = strtoupper(cleanInput($_POST['registration_number'] ?? ''));
+        $busId = (int)($_POST['bus_id'] ?? 0);
+        $name = trim((string)($_POST['name'] ?? ''));
+        $regNo = strtoupper(trim((string)($_POST['registration_number'] ?? '')));
         $capacity = (int)($_POST['total_capacity'] ?? 0);
         $defaultRate = (float)($_POST['default_rate_per_seat'] ?? 0);
-        $busType = cleanInput($_POST['bus_type'] ?? '2+2 Pushback AC Deluxe');
-        $imageUrl = cleanInput($_POST['image_url'] ?? '');
-        $amenities = cleanInput($_POST['amenities'] ?? 'AC, Pushback Seats, Sacred Chants, Water Bottle');
+        $busType = trim((string)($_POST['bus_type'] ?? '2+2 Pushback AC Deluxe'));
+        $existingImageUrl = trim((string)($_POST['existing_image_url'] ?? ''));
+        $amenities = trim((string)($_POST['amenities'] ?? 'AC, Pushback Seats, Sacred Chants, Water Bottle'));
         $rating = (float)($_POST['rating'] ?? 4.8);
         $isActive = isset($_POST['is_active']) ? 1 : 0;
 
-        if (empty($name) || empty($regNo) || $capacity < 1) {
+        // Fetch existing bus record on update to preserve current image & clean up if replaced
+        $currentBus = null;
+        if ($action === 'update' && $busId > 0) {
+            $curStmt = $db->prepare("SELECT * FROM `buses` WHERE `id` = ? LIMIT 1");
+            $curStmt->execute([$busId]);
+            $currentBus = $curStmt->fetch();
+            if ($currentBus && $existingImageUrl === '') {
+                $existingImageUrl = (string)($currentBus['image_url'] ?? '');
+            }
+        }
+
+        $imageUrl = ($existingImageUrl !== '') ? $existingImageUrl : 'assets/images/bus1_mockup.png';
+        $uploadError = '';
+
+        // Handle Browse & Upload Bus Image
+        if (isset($_FILES['bus_image_file']) && $_FILES['bus_image_file']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $file = $_FILES['bus_image_file'];
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                $uploadError = 'Bus image upload failed (Error code: ' . (int)$file['error'] . ').';
+            } elseif ($file['size'] > 5 * 1024 * 1024) {
+                $uploadError = 'Bus image is too large. Maximum allowed size is 5 MB.';
+            } else {
+                $imgInfo = @getimagesize($file['tmp_name']);
+                $allowedMimes = [
+                    'image/png'  => 'png',
+                    'image/jpeg' => 'jpg',
+                    'image/webp' => 'webp',
+                    'image/gif'  => 'gif'
+                ];
+                if ($imgInfo === false || empty($allowedMimes[$imgInfo['mime'] ?? ''])) {
+                    $uploadError = 'Invalid image file. Please upload a valid JPG, PNG, WEBP, or GIF image.';
+                } else {
+                    $ext = $allowedMimes[$imgInfo['mime']];
+                    $uploadDir = ROOT_PATH . '/assets/images/uploads';
+                    if (!is_dir($uploadDir)) {
+                        @mkdir($uploadDir, 0755, true);
+                    }
+                    if (!is_dir($uploadDir) || !is_writable($uploadDir)) {
+                        $uploadError = 'Upload directory (assets/images/uploads) is not writable on the server.';
+                    } else {
+                        $fileName = 'bus_' . time() . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
+                        $destPath = $uploadDir . '/' . $fileName;
+                        if (move_uploaded_file($file['tmp_name'], $destPath)) {
+                            $imageUrl = 'assets/images/uploads/' . $fileName;
+                        } else {
+                            $uploadError = 'Failed to save uploaded bus image.';
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!empty($uploadError)) {
+            setFlash('error', $uploadError);
+        } elseif (empty($name) || empty($regNo) || $capacity < 1) {
             setFlash('error', 'Please fill in all required fields (Name, Registration No, and Capacity >= 1).');
         } else {
             if ($action === 'create') {
@@ -35,10 +113,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     $stmt->execute([$name, $regNo, $capacity, $defaultRate, $busType, $imageUrl, $amenities, $rating, $isActive]);
                     setFlash('success', 'New Yatra bus added successfully!');
                 } catch (PDOException $e) {
+                    cleanupUploadedBusImage($imageUrl);
                     setFlash('error', 'Error adding bus. Registration number might already exist.');
                 }
             } else {
-                $busId = (int)($_POST['bus_id'] ?? 0);
                 try {
                     $stmt = $db->prepare("
                         UPDATE `buses` 
@@ -47,6 +125,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                         WHERE `id` = ?
                     ");
                     $stmt->execute([$name, $regNo, $capacity, $defaultRate, $busType, $imageUrl, $amenities, $rating, $isActive, $busId]);
+
+                    // Cleanup previous uploaded image if replaced
+                    if ($currentBus && ($currentBus['image_url'] ?? '') !== $imageUrl) {
+                        cleanupUploadedBusImage($currentBus['image_url']);
+                    }
                     setFlash('success', 'Yatra bus updated successfully!');
                 } catch (PDOException $e) {
                     setFlash('error', 'Error updating bus: ' . $e->getMessage());
@@ -82,9 +165,9 @@ $buses = $db->query("
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
         <h3 class="fw-extrabold text-navy mb-1">Yatra Bus Fleet Management</h3>
-        <p class="text-muted small mb-0">Configure buses, poster images, bus types, amenities, seat capacities, and default rates.</p>
+        <p class="text-muted small mb-0">Configure buses, upload poster images, bus types, amenities, seat capacities, and default rates.</p>
     </div>
-    <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#busModal">
+    <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" id="btnAddNewBus" data-bs-toggle="modal" data-bs-target="#busModal">
         <i class="bi bi-plus-circle me-1"></i> Add New Bus
     </button>
 </div>
@@ -121,15 +204,19 @@ $buses = $db->query("
                     <?php else: ?>
                         <?php foreach ($buses as $bus): 
                             $overallOcc = calculateOccupancy($bus['total_seats_booked'], $bus['cumulative_capacity']);
-                            $bImg = !empty($bus['image_url']) ? $bus['image_url'] : 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=400&q=80';
+                            $bImg = resolveBusImageDisplayUrl($bus['image_url'] ?? '');
+                            $busPayload = $bus;
+                            $busPayload['display_image_url'] = $bImg;
                         ?>
                             <tr>
                                 <td>
-                                    <img src="<?= htmlspecialchars($bImg) ?>" alt="<?= htmlspecialchars($bus['name']) ?>" style="width: 55px; height: 38px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;">
+                                    <img src="<?= htmlspecialchars($bImg) ?>" alt="<?= htmlspecialchars($bus['name']) ?>"
+                                         style="width: 60px; height: 42px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;"
+                                         onerror="this.src='<?= BASE_URL ?>/assets/images/bus1_mockup.png'">
                                 </td>
                                 <td>
                                     <strong class="text-navy d-block"><?= htmlspecialchars($bus['name']) ?></strong>
-                                    <div class="text-muted small" style="font-size: 0.72rem;"><?= htmlspecialchars(substr($bus['amenities'] ?? '', 0, 40)) ?>...</div>
+                                    <div class="text-muted small" style="font-size: 0.72rem;"><?= htmlspecialchars(mb_strimwidth($bus['amenities'] ?? '', 0, 40, '...')) ?></div>
                                 </td>
                                 <td>
                                     <span class="badge bg-light text-dark border"><?= htmlspecialchars($bus['bus_type'] ?? '2+2 AC') ?></span>
@@ -158,8 +245,8 @@ $buses = $db->query("
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end no-export">
-                                    <button class="btn btn-sm btn-outline-primary rounded-pill me-1" 
-                                            onclick='openEditBusModal(<?= json_encode($bus) ?>)'>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill me-1" 
+                                            onclick='openEditBusModal(<?= htmlspecialchars(json_encode($busPayload), ENT_QUOTES, "UTF-8") ?>)'>
                                         <i class="bi bi-pencil-square"></i> Edit
                                     </button>
                                     <form method="POST" class="d-inline">
@@ -190,9 +277,10 @@ $buses = $db->query("
 <div class="modal fade" id="busModal" tabindex="-1" aria-labelledby="busModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content rounded-4 border-0 shadow">
-            <form method="POST" id="busForm">
+            <form method="POST" id="busForm" enctype="multipart/form-data">
                 <input type="hidden" name="action" id="busFormAction" value="create">
                 <input type="hidden" name="bus_id" id="busFormId" value="">
+                <input type="hidden" name="existing_image_url" id="busExistingImgInput" value="">
 
                 <div class="modal-header bg-navy text-white border-0 py-3 px-4">
                     <h6 class="modal-title fw-bold" id="busModalLabel">Add New Bus</h6>
@@ -227,13 +315,26 @@ $buses = $db->query("
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Bus Image URL (For Poster Card)</label>
-                            <input type="url" name="image_url" id="busImgInput" class="form-control font-monospace" placeholder="https://images.unsplash.com/...">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">
+                                <i class="bi bi-cloud-arrow-up-fill text-primary me-1"></i> Bus Image (Browse &amp; Upload for Poster Card)
+                            </label>
+                            <input type="file" name="bus_image_file" id="busImgFileInput" class="form-control" accept="image/png,image/jpeg,image/webp,image/gif">
+                            <div class="form-text small" id="busImgHelp">
+                                Recommended: landscape bus photo (e.g. 1200×700 px), JPG / PNG / WEBP, max 5 MB.
+                            </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-5">
                             <label class="form-label small fw-bold">Default Rate / Seat (<?= htmlspecialchars(APP_CURRENCY_SYMBOL) ?>)</label>
                             <input type="number" step="0.5" name="default_rate_per_seat" id="busRateInput" class="form-control" value="250.00" min="0" required>
+                        </div>
+                    </div>
+
+                    <!-- Live Bus Poster Preview -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold d-block">Bus Poster Preview</label>
+                        <div class="rounded-3 overflow-hidden border shadow-sm" style="height: 150px; background: #292524;">
+                            <img id="liveBusImgPreview" src="<?= BASE_URL ?>/assets/images/bus1_mockup.png" alt="Bus Preview" class="w-100 h-100 object-fit-cover">
                         </div>
                     </div>
 
@@ -258,7 +359,33 @@ $buses = $db->query("
 </div>
 
 <script>
+const DEFAULT_BUS_PREVIEW = '<?= BASE_URL ?>/assets/images/bus1_mockup.png';
+
+function resolveBusPreviewUrl(url) {
+    if (!url) return DEFAULT_BUS_PREVIEW;
+    if (/^https?:\/\//i.test(url) || url.startsWith('/') || url.startsWith('data:')) {
+        return url;
+    }
+    return BASE_URL + '/' + url.replace(/^\/+/, '');
+}
+
+// Live preview on file browse
+document.getElementById('busImgFileInput')?.addEventListener('change', function () {
+    const file = this.files && this.files[0];
+    if (!file) {
+        const existing = document.getElementById('busExistingImgInput').value;
+        document.getElementById('liveBusImgPreview').src = resolveBusPreviewUrl(existing);
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        document.getElementById('liveBusImgPreview').src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+});
+
 function openEditBusModal(bus) {
+    document.getElementById('busForm').reset();
     document.getElementById('busModalLabel').textContent = 'Edit Bus: ' + bus.name;
     document.getElementById('busFormAction').value = 'update';
     document.getElementById('busFormId').value = bus.id;
@@ -268,9 +395,11 @@ function openEditBusModal(bus) {
     document.getElementById('busRateInput').value = bus.default_rate_per_seat;
     document.getElementById('busTypeInput').value = bus.bus_type || '2+2 Pushback AC Deluxe';
     document.getElementById('busRatingInput').value = bus.rating || 4.8;
-    document.getElementById('busImgInput').value = bus.image_url || '';
+    document.getElementById('busExistingImgInput').value = bus.image_url || '';
+    document.getElementById('liveBusImgPreview').src = bus.display_image_url || resolveBusPreviewUrl(bus.image_url);
     document.getElementById('busAmenitiesInput').value = bus.amenities || '';
     document.getElementById('busActiveInput').checked = (parseInt(bus.is_active) === 1);
+    document.getElementById('busImgHelp').textContent = 'Upload a new photo to replace the current bus image, or leave empty to keep the existing image. (Max 5 MB)';
     document.getElementById('busSubmitBtn').textContent = 'Update Bus';
 
     const modal = new bootstrap.Modal(document.getElementById('busModal'));
@@ -278,11 +407,14 @@ function openEditBusModal(bus) {
 }
 
 // Reset modal on add click
-document.querySelector('[data-bs-target="#busModal"]')?.addEventListener('click', function() {
+document.getElementById('btnAddNewBus')?.addEventListener('click', function () {
     document.getElementById('busModalLabel').textContent = 'Add New Bus';
     document.getElementById('busFormAction').value = 'create';
     document.getElementById('busFormId').value = '';
+    document.getElementById('busExistingImgInput').value = '';
     document.getElementById('busForm').reset();
+    document.getElementById('liveBusImgPreview').src = DEFAULT_BUS_PREVIEW;
+    document.getElementById('busImgHelp').textContent = 'Recommended: landscape bus photo (e.g. 1200×700 px), JPG / PNG / WEBP, max 5 MB.';
     document.getElementById('busSubmitBtn').textContent = 'Save Bus';
 });
 </script>

@@ -127,7 +127,7 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center pt-3">
+                    <div class="d-flex justify-content-between align-items-center pt-3 pb-3 border-bottom">
                         <div>
                             <span class="text-muted small d-block">Transaction Ref:</span>
                             <span class="font-monospace small text-dark"><?= htmlspecialchars($booking['transaction_ref'] ?? 'N/A') ?></span>
@@ -135,6 +135,18 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="text-end">
                             <span class="text-muted small d-block">Total Amount Paid:</span>
                             <h4 class="fw-extrabold text-success mb-0"><?= formatCurrency($booking['total_amount']) ?></h4>
+                        </div>
+                    </div>
+
+                    <!-- Booking Verification QR Code (Before Print Button) -->
+                    <?php
+                    $qrPayloadUrl = BASE_URL . '/ticket.php?ref=' . urlencode($booking['booking_ref']);
+                    ?>
+                    <div class="pt-4 text-center">
+                        <div class="d-inline-block p-3 bg-light rounded-4 border shadow-sm">
+                            <div id="bookingQrContainer" class="d-flex justify-content-center align-items-center bg-white p-2 rounded-3 border" style="width: 156px; height: 156px; margin: 0 auto;"></div>
+                            <div class="fw-bold font-monospace text-dark small mt-2"><?= htmlspecialchars($booking['booking_ref']) ?></div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Scan QR to verify Yatra Boarding Pass</div>
                         </div>
                     </div>
                 </div>
@@ -162,5 +174,32 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const qrContainer = document.getElementById('bookingQrContainer');
+    const qrText = <?= json_encode($qrPayloadUrl) ?>;
+    if (!qrContainer) return;
+
+    if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+            text: qrText,
+            width: 136,
+            height: 136,
+            colorDark: '#4c0519',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    } else {
+        const fallbackImg = document.createElement('img');
+        fallbackImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=136x136&data=' + encodeURIComponent(qrText);
+        fallbackImg.alt = 'Booking QR Code';
+        fallbackImg.width = 136;
+        fallbackImg.height = 136;
+        qrContainer.appendChild(fallbackImg);
+    }
+});
+</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

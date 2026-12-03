@@ -459,7 +459,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <!-- Row 2: Specs Row -->
                                     <div class="bus-specs-row">
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#c2410c">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#881337">
                                                 <path d="M4 18V21H7V18H17V21H20V18C20 16.3431 18.6569 15 17 15H7C5.34315 15 4 16.3431 4 18Z"/>
                                                 <path d="M6 13V5C6 3.89543 6.89543 3 8 3H16C17.1046 3 18 3.89543 18 5V13H6Z"/>
                                             </svg>
@@ -467,7 +467,7 @@ require_once __DIR__ . '/includes/header.php';
                                         </div>
 
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <i class="bi bi-snow" style="color: #ea580c;"></i>
+                                            <i class="bi bi-snow" style="color: #881337;"></i>
                                             <span><?= $isAC ? 'AC' : 'Non-AC' ?></span>
                                         </div>
 
@@ -479,7 +479,7 @@ require_once __DIR__ . '/includes/header.php';
 
                                     <!-- Row 3: Pickup Points -->
                                     <div class="bus-pickups-row">
-                                        <i class="bi bi-geo-alt-fill mt-1" style="color: #ea580c; font-size: 1rem;"></i>
+                                        <i class="bi bi-geo-alt-fill mt-1" style="color: #881337; font-size: 1rem;"></i>
                                         <div>
                                             <strong class="text-dark d-block">Pickup Points</strong>
                                             <div class="text-muted small">
@@ -491,7 +491,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <!-- Row 4: Available Dates Strip -->
                                     <div class="bus-dates-section">
                                         <div class="bus-dates-label">
-                                            <i class="bi bi-calendar-event" style="color: #ea580c;"></i>
+                                            <i class="bi bi-calendar-event" style="color: #881337;"></i>
                                             <span>Available Dates</span>
                                         </div>
                                         <div class="bus-dates-strip">

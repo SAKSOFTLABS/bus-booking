@@ -679,7 +679,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     passengers: names.join(', ')
                 },
                 theme: {
-                    color: '#8b0000'
+                    color: '#881337'
                 },
                 handler: function (response) {
                     const submitBtn = document.getElementById('btnSubmitYatraBooking');

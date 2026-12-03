@@ -134,17 +134,21 @@ self.addEventListener('notificationclick', (event) => {
             }
         }
 
-        // 2. Focus an existing site tab and navigate it if supported
+        // 2. Focus an existing site tab and navigate it if supported, otherwise open new tab
         for (const client of windowClients) {
             if (client.url.startsWith(scopeBase) && 'focus' in client) {
                 if (typeof client.navigate === 'function') {
                     return client.navigate(targetUrl).then((navigated) => {
-                        return navigated ? navigated.focus() : client.focus();
+                        return navigated ? navigated.focus() : (self.clients.openWindow ? self.clients.openWindow(targetUrl) : client.focus());
                     }).catch(() => {
                         if (self.clients.openWindow) {
                             return self.clients.openWindow(targetUrl);
                         }
+                        return client.focus();
                     });
+                }
+                if (self.clients.openWindow) {
+                    return self.clients.openWindow(targetUrl);
                 }
                 return client.focus();
             }

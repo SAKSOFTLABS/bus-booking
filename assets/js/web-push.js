@@ -102,10 +102,13 @@
         }).join('');
 
         listEl.querySelectorAll('.mk-notif-card').forEach((card) => {
-            card.addEventListener('click', () => {
+            card.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetHref = card.getAttribute('href') || (baseUrl + '/index.php');
                 const nid = card.dataset.notifId;
                 const sid = card.dataset.subId;
                 const key = card.dataset.notifKey;
+
                 if (nid && navigator.sendBeacon) {
                     const payload = new Blob([JSON.stringify({
                         notification_id: parseInt(nid, 10),
@@ -113,8 +116,49 @@
                     })], { type: 'application/json' });
                     navigator.sendBeacon(baseUrl + '/api/push/track_click.php', payload);
                 }
+
                 if (key && card.classList.contains('unread')) {
-                    markNotificationsRead([key]);
+                    card.classList.remove('unread');
+                    if (navigator.sendBeacon) {
+                        const readPayload = new Blob([JSON.stringify({
+                            action: 'mark_read',
+                            notification_keys: [key]
+                        })], { type: 'application/json' });
+                        navigator.sendBeacon(baseUrl + '/api/push/user_notifications.php', readPayload);
+                    } else {
+                        markNotificationsRead([key]);
+                    }
+                }
+
+                const navigateToTarget = () => {
+                    if (targetHref && targetHref !== '#') {
+                        const resolvedTarget = new URL(targetHref, window.location.href);
+                        if (resolvedTarget.pathname === window.location.pathname && resolvedTarget.search === window.location.search && resolvedTarget.hash) {
+                            window.location.hash = resolvedTarget.hash;
+                            const anchorEl = document.querySelector(resolvedTarget.hash);
+                            if (anchorEl) {
+                                anchorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        } else {
+                            window.location.href = resolvedTarget.href;
+                        }
+                    }
+                };
+
+                const modalEl = document.getElementById('notificationCenterModal');
+                const bsModal = (modalEl && typeof bootstrap !== 'undefined') ? bootstrap.Modal.getInstance(modalEl) : null;
+                if (bsModal) {
+                    let navigated = false;
+                    const goOnce = () => {
+                        if (navigated) return;
+                        navigated = true;
+                        navigateToTarget();
+                    };
+                    modalEl.addEventListener('hidden.bs.modal', goOnce, { once: true });
+                    bsModal.hide();
+                    setTimeout(goOnce, 250);
+                } else {
+                    navigateToTarget();
                 }
             });
         });

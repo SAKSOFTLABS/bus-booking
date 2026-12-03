@@ -426,7 +426,7 @@ require_once __DIR__ . '/includes/header.php';
                             <a href="<?= $busDetailsUrl ?>" class="bus-img-col text-decoration-none bus-card-link">
                                 <img src="<?= htmlspecialchars($busImg) ?>" alt="<?= htmlspecialchars($bus['name']) ?>" loading="lazy" onerror="this.src='<?= BASE_URL ?>/assets/images/bus1_mockup.png'">
                                 <span class="bus-img-badge-left">
-                                    <i class="bi bi-star-fill text-warning"></i>
+                                    <i class="bi bi-star-fill"></i>
                                     <?= htmlspecialchars($badgeHighlight) ?>
                                 </span>
                                 <span class="bus-img-badge-right">

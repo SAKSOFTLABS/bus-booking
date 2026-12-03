@@ -357,16 +357,16 @@ body {
 /* Devotional Buttons */
 .btn-devotional {
     background: linear-gradient(135deg, #881337 0%, #6b0f2b 100%);
-    color: #fff;
+    color: #FFC107 !important;
     font-weight: 700;
-    border: 1.5px solid #FFC107;
+    border: none;
     box-shadow: 0 4px 10px rgba(136, 19, 55, 0.25);
     transition: all 0.2s;
 }
 
 .btn-devotional:hover {
     background: linear-gradient(135deg, #6b0f2b 0%, #4c0519 100%);
-    color: #fff;
+    color: #FFC107 !important;
     transform: translateY(-1px);
     box-shadow: 0 6px 15px rgba(136, 19, 55, 0.35);
 }
@@ -643,7 +643,7 @@ body {
 
 .btn-hero-darshan {
     background: linear-gradient(135deg, #881337 0%, #6b0f2b 100%);
-    color: #ffffff !important;
+    color: #FFC107 !important;
     border-radius: 50px;
     font-weight: 700;
     font-size: 0.95rem;
@@ -651,18 +651,15 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    border: 1.5px solid #FFC107;
+    border: 0;
     box-shadow: 0 6px 18px rgba(136, 19, 55, 0.35);
     text-decoration: none;
     transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.btn-hero-darshan i {
-    color: #FFC107;
-}
-
 .btn-hero-darshan:hover {
     background: linear-gradient(135deg, #6b0f2b 0%, #4c0519 100%);
+    color: #FFC107 !important;
     transform: translateY(-2px);
     box-shadow: 0 8px 24px rgba(136, 19, 55, 0.45);
 }
@@ -710,24 +707,22 @@ body {
 }
 
 .hero-mockup-wrapper .carousel-indicators .active {
-    background-color: #FFC107;
+    background-color: #881337;
     opacity: 1;
-    width: 22px;
+    width: 20px;
     border-radius: 10px;
-    box-shadow: 0 0 0 2px rgba(136, 19, 55, 0.55);
 }
 
 /* Floating Search Card */
 .temple-floating-search-card {
     background: #ffffff;
     border-radius: 22px;
-    box-shadow: 0 12px 36px rgba(136, 19, 55, 0.1);
+    box-shadow: 0 12px 36px rgba(136, 19, 55, 0.08);
     padding: 1.4rem 1.4rem 1.2rem 1.4rem;
     position: relative;
     z-index: 10;
     margin-top: -35px;
     border: 1px solid #f2c6d4;
-    border-top: 3px solid #FFC107;
     overflow: hidden;
 }
 
@@ -751,8 +746,8 @@ body {
     width: 38px;
     height: 38px;
     border-radius: 12px;
-    background: #881337;
-    color: #FFC107;
+    background: #fdf2f5;
+    color: #881337;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -867,8 +862,8 @@ body {
 
 .btn-search-buses {
     background: linear-gradient(135deg, #881337 0%, #6b0f2b 100%);
-    color: #ffffff !important;
-    border: 1.5px solid #FFC107;
+    color: #FFC107 !important;
+    border: 0;
     border-radius: 14px;
     padding: 13px;
     font-weight: 700;
@@ -884,12 +879,9 @@ body {
     cursor: pointer;
 }
 
-.btn-search-buses i {
-    color: #FFC107;
-}
-
 .btn-search-buses:hover {
     background: linear-gradient(135deg, #6b0f2b 0%, #4c0519 100%);
+    color: #FFC107 !important;
     transform: translateY(-1px);
 }
 
@@ -964,8 +956,6 @@ body {
 
 .section-title-available .text-orange-bus {
     color: #881337;
-    border-bottom: 3px solid #FFC107;
-    padding-bottom: 2px;
 }
 
 .buses-count-badge {
@@ -978,7 +968,6 @@ body {
     background: linear-gradient(180deg, #fff9fa 0%, #fdf1f5 100%);
     border-radius: 22px;
     border: 1px solid #f2c6d4;
-    border-top: 3px solid #FFC107;
     box-shadow: 0 6px 24px rgba(136, 19, 55, 0.09);
     overflow: hidden;
     display: flex;
@@ -991,7 +980,7 @@ body {
 .horizontal-bus-card:hover {
     box-shadow: 0 12px 30px rgba(136, 19, 55, 0.16);
     transform: translateY(-3px);
-    border-color: #FFC107;
+    border-color: #e59ab2;
 }
 
 .bus-img-col {
@@ -1021,6 +1010,8 @@ body {
 .bus-img-badge-right {
     position: absolute;
     top: 12px;
+    background: rgba(136, 19, 55, 0.92);
+    color: #ffffff;
     padding: 5px 12px;
     border-radius: 50px;
     font-size: 0.74rem;
@@ -1034,16 +1025,10 @@ body {
 
 .bus-img-badge-left {
     left: 12px;
-    background: rgba(136, 19, 55, 0.92);
-    color: #ffffff;
-    border: 1px solid rgba(255, 193, 7, 0.65);
 }
 
 .bus-img-badge-right {
     right: 12px;
-    background: #FFC107;
-    color: #4c0519;
-    border: 1px solid rgba(136, 19, 55, 0.2);
 }
 
 .bus-info-col {
@@ -1145,8 +1130,8 @@ body {
 }
 
 .bus-date-pill:hover {
-    border-color: #FFC107;
-    background: #fffbeb;
+    border-color: #881337;
+    background: #fff5f8;
 }
 
 .bus-date-pill .date-main {
@@ -1165,16 +1150,13 @@ body {
 
 .bus-date-pill.active {
     background: linear-gradient(135deg, #881337 0%, #6b0f2b 100%);
-    border: 1.5px solid #FFC107;
+    border: 1px solid #881337;
     box-shadow: 0 4px 12px rgba(136, 19, 55, 0.3);
 }
 
-.bus-date-pill.active .date-main {
-    color: #ffffff;
-}
-
+.bus-date-pill.active .date-main,
 .bus-date-pill.active .date-day {
-    color: #FFC107;
+    color: #ffffff;
 }
 
 .btn-book-now-full {
@@ -1186,21 +1168,18 @@ body {
     padding: 13px 20px;
     border-radius: 14px;
     background: linear-gradient(135deg, #881337 0%, #6b0f2b 100%);
-    color: #ffffff !important;
+    color: #FFC107 !important;
     font-size: 1rem;
     font-weight: 700;
     text-decoration: none;
-    border: 1.5px solid #FFC107;
+    border: 0;
     box-shadow: 0 6px 16px rgba(136, 19, 55, 0.28);
     transition: all 0.2s ease;
 }
 
-.btn-book-now-full i {
-    color: #FFC107;
-}
-
 .btn-book-now-full:hover {
     background: linear-gradient(135deg, #6b0f2b 0%, #4c0519 100%);
+    color: #FFC107 !important;
     transform: translateY(-1px);
     box-shadow: 0 8px 20px rgba(76, 5, 25, 0.38);
 }
@@ -1224,7 +1203,7 @@ body {
     padding: 6px 18px;
     border-radius: 50px;
     background: #881337;
-    color: #ffffff !important;
+    color: #FFC107 !important;
     font-size: 0.86rem;
     font-weight: 700;
     text-decoration: none;
@@ -1234,6 +1213,7 @@ body {
 
 .btn-book-now-pill:hover {
     background: #6b0f2b;
+    color: #FFC107 !important;
 }
 
 /* Mobile Bottom Navigation Bar */
@@ -1282,7 +1262,7 @@ body {
     bottom: -2px;
     width: 24px;
     height: 3px;
-    background: #FFC107;
+    background: #881337;
     border-radius: 3px;
 }
 

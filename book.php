@@ -195,43 +195,9 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 </div>
 
-                <!-- STEP 4: MOBILE NUMBER (OTP VERIFICATION VIA POPUP ON PROCEED TO PAYMENT) -->
-                <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-                        <span class="badge bg-danger text-white mb-1">Step 4</span>
-                        <h5 class="fw-bold mb-0 text-navy">Contact Mobile &amp; OTP Verification</h5>
-                        <p class="text-muted small mb-0">Your confirmed e-ticket and SMS/WhatsApp passes will be dispatched to this mobile number.</p>
-                    </div>
-
-                    <div class="card-body p-4">
-                        <div class="row g-3 align-items-end">
-                            <div class="col-md-7">
-                                <label class="form-label small fw-bold">10-Digit Mobile Number <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light">+91</span>
-                                    <input type="tel" class="form-control" id="contactPhoneInput" name="customer_phone"
-                                           placeholder="e.g. 9876543210" maxlength="15" inputmode="tel"
-                                           value="<?= htmlspecialchars($customer['phone'] ?? '') ?>"
-                                           <?= $customer ? 'readonly' : '' ?> required>
-                                </div>
-                            </div>
-
-                            <div class="col-md-5 d-flex align-items-center">
-                                <?php if ($customer): ?>
-                                    <div id="otpStatusBadge" class="badge bg-success-subtle text-success border border-success p-2 px-3 rounded-pill w-100 text-center">
-                                        <i class="bi bi-check-circle-fill me-1"></i> Mobile Verified via OTP
-                                    </div>
-                                    <input type="hidden" id="otpVerifiedFlag" value="1">
-                                <?php else: ?>
-                                    <input type="hidden" id="otpVerifiedFlag" value="0">
-                                    <div id="otpStatusBadge" class="small text-muted">
-                                        <i class="bi bi-shield-check text-danger me-1"></i> OTP popup will appear when you click <strong>Proceed to payment</strong>.
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <!-- Hidden verified customer state (Step 4 opens as popup on Proceed to payment if not verified) -->
+                <input type="hidden" id="verifiedCustomerPhone" value="<?= htmlspecialchars($customer['phone'] ?? '') ?>">
+                <input type="hidden" id="otpVerifiedFlag" value="<?= $customer ? '1' : '0' ?>">
 
                 <!-- DESKTOP SUBMIT BUTTON (Hidden on mobile; shown after Yatra Summary on mobile) -->
                 <div class="d-none d-lg-block text-end">
@@ -313,7 +279,7 @@ require_once __DIR__ . '/includes/header.php';
     </form>
 </div>
 
-<!-- ================= MOBILE OTP VERIFICATION POPUP MODAL ================= -->
+<!-- ================= STEP 4: MOBILE OTP LOGIN POPUP MODAL ================= -->
 <div class="modal fade" id="otpVerifyPopupModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -323,44 +289,68 @@ require_once __DIR__ . '/includes/header.php';
                         <i class="bi bi-phone-vibrate-fill"></i>
                     </div>
                     <div>
-                        <h6 class="modal-title fw-bold mb-0">Verify Mobile Number</h6>
-                        <small class="text-white-50">OTP Login before Payment</small>
+                        <h6 class="modal-title fw-bold mb-0">Login with Mobile OTP</h6>
+                        <small class="text-white-50">E-ticket &amp; WhatsApp pass will be sent to this number</small>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body p-4 text-center">
-                <p class="text-muted small mb-3">
-                    Enter the 6-digit OTP sent to <strong class="text-dark" id="popupOtpPhoneLabel">+91</strong>.
-                    <span class="d-block text-success small mt-1" id="popupOtpAutoHint">
-                        <i class="bi bi-magic me-1"></i> Auto-submits automatically once 6 digits are received.
-                    </span>
-                </p>
-
-                <div class="mb-3">
-                    <input type="text"
-                           class="form-control form-control-lg font-monospace text-center fs-3 fw-bold"
-                           id="popupOtpCode"
-                           inputmode="numeric"
-                           autocomplete="one-time-code"
-                           pattern="[0-9]*"
-                           maxlength="6"
-                           placeholder="••••••"
-                           style="letter-spacing: 8px;">
+            <div class="modal-body p-4">
+                <!-- Sub-step 1: Enter 10-Digit Mobile Number & Send OTP -->
+                <div id="popupMobileStep">
+                    <label class="form-label small fw-bold">10-Digit Mobile Number <span class="text-danger">*</span></label>
+                    <div class="input-group input-group-lg mb-3">
+                        <span class="input-group-text bg-light fw-bold">+91</span>
+                        <input type="tel"
+                               class="form-control"
+                               id="popupPhoneInput"
+                               placeholder="Enter 10-digit mobile number"
+                               inputmode="tel"
+                               autocomplete="tel-national"
+                               maxlength="15"
+                               value="<?= htmlspecialchars($customer['phone'] ?? '') ?>">
+                    </div>
+                    <div id="popupMobileError" class="small text-danger mb-2 d-none"></div>
+                    <button type="button" class="btn btn-devotional rounded-pill px-4 py-2 fw-bold w-100" id="btnPopupSendOtp">
+                        <i class="bi bi-chat-dots-fill me-1"></i> Send OTP
+                    </button>
                 </div>
 
-                <div id="popupOtpStatusMsg" class="small mb-3 text-muted"></div>
+                <!-- Sub-step 2: Enter / Auto-Submit 6-Digit OTP -->
+                <div id="popupOtpStep" class="d-none text-center">
+                    <p class="text-muted small mb-2">
+                        Enter the 6-digit OTP sent to <strong class="text-dark" id="popupOtpPhoneLabel">+91</strong>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-danger fw-semibold text-decoration-none" id="btnPopupChangePhone">Change</button>
+                    </p>
+                    <p class="text-success small mb-3">
+                        <i class="bi bi-magic me-1"></i> Auto-submits automatically once 6 digits are received.
+                    </p>
 
-                <button type="button" class="btn btn-devotional rounded-pill px-4 py-2 fw-bold w-100 mb-2" id="btnPopupConfirmOtp">
-                    <i class="bi bi-check-circle-fill me-1"></i> Verify &amp; Proceed to Payment
-                </button>
+                    <div class="mb-3">
+                        <input type="text"
+                               class="form-control form-control-lg font-monospace text-center fs-3 fw-bold"
+                               id="popupOtpCode"
+                               inputmode="numeric"
+                               autocomplete="one-time-code"
+                               pattern="[0-9]*"
+                               maxlength="6"
+                               placeholder="••••••"
+                               style="letter-spacing: 8px;">
+                    </div>
 
-                <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
-                    <span><i class="bi bi-clock-history me-1"></i> Valid for 10 minutes</span>
-                    <button type="button" class="btn btn-link btn-sm p-0 text-danger fw-bold text-decoration-none" id="btnPopupResendOtp">
-                        Resend OTP
+                    <div id="popupOtpStatusMsg" class="small mb-3 text-muted"></div>
+
+                    <button type="button" class="btn btn-devotional rounded-pill px-4 py-2 fw-bold w-100 mb-2" id="btnPopupConfirmOtp">
+                        <i class="bi bi-check-circle-fill me-1"></i> Verify &amp; Proceed to Payment
                     </button>
+
+                    <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
+                        <span><i class="bi bi-clock-history me-1"></i> Valid for 10 minutes</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-danger fw-bold text-decoration-none" id="btnPopupResendOtp">
+                            Resend OTP
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -563,12 +553,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const DEFAULT_PROCEED_HTML = '<i class="bi bi-shield-lock-fill me-2"></i> Proceed to payment';
 
-    // --- OTP Popup Modal & Auto-Submit Logic ---
-    const contactPhoneInput = document.getElementById('contactPhoneInput');
+    // --- Step 4 Popup: Mobile Number + Auto-Submit OTP Logic ---
+    const verifiedCustomerPhoneInput = document.getElementById('verifiedCustomerPhone');
     const otpVerifiedFlag = document.getElementById('otpVerifiedFlag');
-    const otpStatusBadge = document.getElementById('otpStatusBadge');
     const otpPopupModalEl = document.getElementById('otpVerifyPopupModal');
     const otpPopupModal = otpPopupModalEl ? new bootstrap.Modal(otpPopupModalEl) : null;
+
+    const popupMobileStep = document.getElementById('popupMobileStep');
+    const popupOtpStep = document.getElementById('popupOtpStep');
+    const popupPhoneInput = document.getElementById('popupPhoneInput');
+    const popupMobileError = document.getElementById('popupMobileError');
+    const btnPopupSendOtp = document.getElementById('btnPopupSendOtp');
+    const btnPopupChangePhone = document.getElementById('btnPopupChangePhone');
+
     const popupOtpPhoneLabel = document.getElementById('popupOtpPhoneLabel');
     const popupOtpCode = document.getElementById('popupOtpCode');
     const popupOtpStatusMsg = document.getElementById('popupOtpStatusMsg');
@@ -608,12 +605,53 @@ document.addEventListener('DOMContentLoaded', function () {
         }).catch(() => {});
     }
 
-    // Dispatch OTP & open popup modal
-    function sendOtpAndOpenPopup(phone) {
-        setProceedButtonsState(true, '<span class="spinner-border spinner-border-sm me-2"></span>Sending OTP...');
+    // Open Step 4 Login Popup (starting at Mobile Number entry)
+    function openMobileLoginPopup() {
+        popupMobileError?.classList.add('d-none');
+        popupMobileStep?.classList.remove('d-none');
+        popupOtpStep?.classList.add('d-none');
+        if (popupOtpCode) popupOtpCode.value = '';
+        if (popupOtpStatusMsg) popupOtpStatusMsg.innerHTML = '';
+
+        otpPopupModal?.show();
+        setTimeout(() => {
+            popupPhoneInput?.focus();
+        }, 250);
+    }
+
+    // Switch back to Mobile Number inside popup
+    btnPopupChangePhone?.addEventListener('click', function () {
+        if (webOtpAbortController) {
+            webOtpAbortController.abort();
+            webOtpAbortController = null;
+        }
+        popupOtpStep?.classList.add('d-none');
+        popupMobileStep?.classList.remove('d-none');
+        setTimeout(() => popupPhoneInput?.focus(), 100);
+    });
+
+    // Send OTP from inside popup
+    function requestOtpFromPopup(triggerBtn) {
+        const rawPhone = (popupPhoneInput?.value || '').trim();
+        const digits = rawPhone.replace(/\D/g, '');
+        if (digits.length < 10) {
+            if (popupMobileError) {
+                popupMobileError.textContent = 'Please enter a valid 10-digit mobile number.';
+                popupMobileError.classList.remove('d-none');
+            }
+            popupPhoneInput?.focus();
+            return;
+        }
+        popupMobileError?.classList.add('d-none');
+
+        const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending OTP...';
+        }
 
         const fd = new FormData();
-        fd.append('phone', phone);
+        fd.append('phone', rawPhone);
         fd.append('type', 'booking');
 
         fetch(`${BASE_URL}/api/send_otp.php`, {
@@ -622,24 +660,26 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .then(res => res.json())
         .then(data => {
-            setProceedButtonsState(false, DEFAULT_PROCEED_HTML);
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.innerHTML = originalHtml;
+            }
 
             if (data.success) {
-                if (popupOtpPhoneLabel) popupOtpPhoneLabel.textContent = phone;
+                if (popupOtpPhoneLabel) popupOtpPhoneLabel.textContent = rawPhone;
                 if (popupOtpCode) popupOtpCode.value = '';
                 if (popupOtpStatusMsg) {
                     popupOtpStatusMsg.innerHTML = '<span class="text-primary fw-semibold">OTP sent! Waiting for 6-digit code...</span>';
                 }
 
-                otpPopupModal?.show();
-                setTimeout(() => {
-                    popupOtpCode?.focus();
-                }, 250);
+                popupMobileStep?.classList.add('d-none');
+                popupOtpStep?.classList.remove('d-none');
+                setTimeout(() => popupOtpCode?.focus(), 150);
                 startWebOtpListener();
 
                 // Simulation mode: auto-fill and auto-submit OTP
                 if (data.data?.debug_otp) {
-                    showNotificationToast('sms', `[SIMULATED SMS - ${phone}] Your Temple Yatra verification OTP is: ${data.data.debug_otp}. Valid for 10 minutes.`);
+                    showNotificationToast('sms', `[SIMULATED SMS - ${rawPhone}] Your Temple Yatra verification OTP is: ${data.data.debug_otp}. Valid for 10 minutes.`);
                     if (popupOtpCode) {
                         popupOtpCode.value = data.data.debug_otp;
                         setTimeout(() => {
@@ -648,19 +688,38 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
             } else {
-                showToast('OTP Error', data.message || 'Unable to send OTP.', 'danger');
+                if (popupMobileError && !popupMobileStep?.classList.contains('d-none')) {
+                    popupMobileError.textContent = data.message || 'Unable to send OTP.';
+                    popupMobileError.classList.remove('d-none');
+                } else {
+                    showToast('OTP Error', data.message || 'Unable to send OTP.', 'danger');
+                }
             }
         })
         .catch(() => {
-            setProceedButtonsState(false, DEFAULT_PROCEED_HTML);
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.innerHTML = originalHtml;
+            }
             showToast('Network Error', 'Failed to send OTP. Please check your connection.', 'danger');
         });
     }
 
+    btnPopupSendOtp?.addEventListener('click', function () {
+        requestOtpFromPopup(this);
+    });
+
+    popupPhoneInput?.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            requestOtpFromPopup(btnPopupSendOtp);
+        }
+    });
+
     // Verify OTP inside popup, then auto-redirect to payment gateway
     function verifyPopupOtp() {
         if (isVerifyingOtp) return;
-        const phone = contactPhoneInput.value.trim();
+        const phone = (popupPhoneInput?.value || '').trim();
         const code = (popupOtpCode?.value || '').replace(/\D/g, '').trim();
         const firstDevoteeName = document.querySelector('.traveller-name-input')?.value.trim() || 'Devotee';
 
@@ -698,15 +757,16 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             if (data.success) {
+                const verifiedPhone = data.data?.customer?.phone || phone;
                 otpVerifiedFlag.value = '1';
-                contactPhoneInput.readOnly = true;
-                if (otpStatusBadge) {
-                    otpStatusBadge.outerHTML = `<div id="otpStatusBadge" class="badge bg-success-subtle text-success border border-success p-2 px-3 rounded-pill w-100 text-center"><i class="bi bi-check-circle-fill me-1"></i> Mobile Verified via OTP</div>`;
-                }
+                if (verifiedCustomerPhoneInput) verifiedCustomerPhoneInput.value = verifiedPhone;
+                if (pendingBookingPayload) pendingBookingPayload.phone = verifiedPhone;
+
                 if (webOtpAbortController) {
                     webOtpAbortController.abort();
                     webOtpAbortController = null;
                 }
+
                 // Wait until OTP modal finishes hiding before opening Razorpay / Payment modal
                 const launchPaymentAfterClose = () => {
                     document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
@@ -776,44 +836,7 @@ document.addEventListener('DOMContentLoaded', function () {
     btnPopupConfirmOtp?.addEventListener('click', verifyPopupOtp);
 
     btnPopupResendOtp?.addEventListener('click', function () {
-        const phone = contactPhoneInput.value.trim();
-        if (phone.length < 10) return;
-
-        this.disabled = true;
-        this.textContent = 'Sending...';
-        const fd = new FormData();
-        fd.append('phone', phone);
-        fd.append('type', 'booking');
-
-        fetch(`${BASE_URL}/api/send_otp.php`, {
-            method: 'POST',
-            body: fd
-        })
-        .then(res => res.json())
-        .then(data => {
-            btnPopupResendOtp.disabled = false;
-            btnPopupResendOtp.textContent = 'Resend OTP';
-            if (data.success) {
-                if (popupOtpStatusMsg) {
-                    popupOtpStatusMsg.innerHTML = '<span class="text-success fw-semibold">A new 6-digit OTP has been sent!</span>';
-                }
-                if (popupOtpCode) popupOtpCode.value = '';
-                startWebOtpListener();
-                if (data.data?.debug_otp) {
-                    showNotificationToast('sms', `[SIMULATED SMS - ${phone}] Your Temple Yatra verification OTP is: ${data.data.debug_otp}. Valid for 10 minutes.`);
-                    if (popupOtpCode) {
-                        popupOtpCode.value = data.data.debug_otp;
-                        setTimeout(verifyPopupOtp, 550);
-                    }
-                }
-            } else {
-                showToast('OTP Error', data.message, 'danger');
-            }
-        })
-        .catch(() => {
-            btnPopupResendOtp.disabled = false;
-            btnPopupResendOtp.textContent = 'Resend OTP';
-        });
+        requestOtpFromPopup(this);
     });
 
     // Create Pending Booking & Launch Payment Gateway
@@ -848,7 +871,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // --- Form Submit -> Validate -> OTP Popup (if needed) -> Payment Gateway ---
+    // --- Form Submit -> Validate Steps 1-3 -> Open Mobile OTP Popup (if not logged in) -> Payment Gateway ---
     const bookingForm = document.getElementById('bookMyShowForm');
     if (bookingForm) {
         bookingForm.addEventListener('submit', function (e) {
@@ -883,21 +906,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            // Validate mobile number (must have at least 10 digits)
-            const phone = contactPhoneInput.value.trim();
-            const phoneDigits = phone.replace(/\D/g, '');
-            if (phoneDigits.length < 10) {
-                showToast('Mobile Required', 'Please enter your 10-digit mobile number.', 'warning');
-                contactPhoneInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                contactPhoneInput.focus();
-                return;
-            }
+            const verifiedPhone = (verifiedCustomerPhoneInput?.value || '').trim();
+            pendingBookingPayload = { pickupId, devoteeNames, phone: verifiedPhone };
 
-            pendingBookingPayload = { pickupId, devoteeNames, phone };
-
-            // If not yet verified via OTP, send OTP & open popup modal; payment gateway launches right after verification
-            if (otpVerifiedFlag.value !== '1') {
-                sendOtpAndOpenPopup(phone);
+            // If not yet verified via Mobile OTP, open the Login with Mobile OTP popup
+            if (otpVerifiedFlag.value !== '1' || verifiedPhone.replace(/\D/g, '').length < 10) {
+                openMobileLoginPopup();
                 return;
             }
 

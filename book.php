@@ -108,7 +108,7 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <div class="container my-5">
-    <form id="bookMyShowForm">
+    <form id="bookMyShowForm" novalidate>
         <input type="hidden" id="bmsTripId" value="<?= $trip['id'] ?>">
         <input type="hidden" id="bmsRatePerSeat" value="<?= $trip['rate_per_seat'] ?>">
         <input type="hidden" id="bmsAvailableSeats" value="<?= $remainingSeats ?>">
@@ -707,11 +707,30 @@ document.addEventListener('DOMContentLoaded', function () {
                     webOtpAbortController.abort();
                     webOtpAbortController = null;
                 }
-                otpPopupModal?.hide();
-                showToast('Verified', 'Mobile verified! Opening payment gateway...', 'success');
+                // Wait until OTP modal finishes hiding before opening Razorpay / Payment modal
+                const launchPaymentAfterClose = () => {
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('overflow');
+                    document.body.style.removeProperty('padding-right');
 
-                if (pendingBookingPayload) {
-                    proceedToCreateBookingAndPay(pendingBookingPayload);
+                    if (pendingBookingPayload) {
+                        proceedToCreateBookingAndPay(pendingBookingPayload);
+                    }
+                };
+
+                if (otpPopupModalEl && otpPopupModalEl.classList.contains('show')) {
+                    let launched = false;
+                    const onHidden = () => {
+                        if (launched) return;
+                        launched = true;
+                        launchPaymentAfterClose();
+                    };
+                    otpPopupModalEl.addEventListener('hidden.bs.modal', onHidden, { once: true });
+                    otpPopupModal?.hide();
+                    setTimeout(onHidden, 450);
+                } else {
+                    launchPaymentAfterClose();
                 }
             } else {
                 if (popupOtpStatusMsg) {
@@ -735,15 +754,23 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Auto-submit OTP as soon as all 6 digits are entered / SMS-autofilled
-    popupOtpCode?.addEventListener('input', function () {
-        const digits = this.value.replace(/\D/g, '').slice(0, 6);
-        if (this.value !== digits) {
-            this.value = digits;
+    // Auto-submit OTP as soon as all 6 digits are entered / SMS-autofilled / pasted
+    function handlePopupOtpInput() {
+        if (!popupOtpCode) return;
+        const digits = popupOtpCode.value.replace(/\D/g, '').slice(0, 6);
+        if (popupOtpCode.value !== digits) {
+            popupOtpCode.value = digits;
         }
         if (digits.length === 6) {
             verifyPopupOtp();
         }
+    }
+
+    popupOtpCode?.addEventListener('input', handlePopupOtpInput);
+    popupOtpCode?.addEventListener('change', handlePopupOtpInput);
+    popupOtpCode?.addEventListener('keyup', handlePopupOtpInput);
+    popupOtpCode?.addEventListener('paste', function () {
+        setTimeout(handlePopupOtpInput, 30);
     });
 
     btnPopupConfirmOtp?.addEventListener('click', verifyPopupOtp);
@@ -831,6 +858,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const pickupId = pickupSelect.value;
             if (!pickupId) {
                 showToast('Select Boarding Stop', 'Please select where you will board the bus.', 'warning');
+                pickupSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 pickupSelect.focus();
                 return;
             }
@@ -838,26 +866,29 @@ document.addEventListener('DOMContentLoaded', function () {
             // Validate passenger names
             const nameInputs = document.querySelectorAll('.traveller-name-input');
             const devoteeNames = [];
-            let allNamesFilled = true;
+            let firstEmptyInput = null;
             nameInputs.forEach(inp => {
                 const val = inp.value.trim();
                 if (!val) {
-                    allNamesFilled = false;
-                    inp.focus();
+                    if (!firstEmptyInput) firstEmptyInput = inp;
                 } else {
                     devoteeNames.push(val);
                 }
             });
 
-            if (!allNamesFilled) {
+            if (firstEmptyInput) {
                 showToast('Passenger Names Required', 'Please fill the full name for all devotees.', 'warning');
+                firstEmptyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstEmptyInput.focus();
                 return;
             }
 
-            // Validate mobile number
+            // Validate mobile number (must have at least 10 digits)
             const phone = contactPhoneInput.value.trim();
-            if (phone.length < 10) {
+            const phoneDigits = phone.replace(/\D/g, '');
+            if (phoneDigits.length < 10) {
                 showToast('Mobile Required', 'Please enter your 10-digit mobile number.', 'warning');
+                contactPhoneInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 contactPhoneInput.focus();
                 return;
             }

@@ -82,7 +82,8 @@ class NotificationService {
      */
     public static function notifyCustomerOTP($phone, $otpCode, $type = 'login') {
         $appName = APP_NAME;
-        $msg = "Your {$appName} verification code is: {$otpCode}. Valid for 10 minutes. Please do not share this code with anyone.";
+        $host = preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? 'bus.mykshethra.com'));
+        $msg = "Your {$appName} verification code is: {$otpCode}. Valid for 10 minutes. Please do not share this code with anyone.\n\n@{$host} #{$otpCode}";
         return self::sendBoth($phone, $msg, 'otp_verification', 'customer');
     }
 

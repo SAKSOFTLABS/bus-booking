@@ -60,15 +60,19 @@ self.addEventListener('push', (event) => {
 
     const title = payload.title || 'My Kshethra Yathra';
     const targetUrl = resolveSafeUrl(payload.url || 'index.php');
+    const soundUrl = payload.sound || (scopeBase + '/assets/audio/notification-bell.mp3');
 
     const options = {
         body: payload.body || 'You have a new pilgrimage update from My Kshethra Yathra.',
         icon: payload.icon || defaultIcon,
         badge: payload.badge || defaultIcon,
+        sound: soundUrl,
+        silent: false,
         tag: payload.notification_id ? ('mk-yathra-' + payload.notification_id) : 'mk-yathra-update',
         renotify: true,
         data: {
             url: targetUrl,
+            sound: soundUrl,
             notification_id: payload.notification_id || null,
             subscription_id: payload.subscription_id || null,
             track_click_url: payload.track_click_url || (scopeBase + '/api/push/track_click.php')
@@ -79,7 +83,25 @@ self.addEventListener('push', (event) => {
         options.image = payload.image;
     }
 
-    event.waitUntil(self.registration.showNotification(title, options));
+    const notifyOpenTabs = self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true
+    }).then((windowClients) => {
+        for (const client of windowClients) {
+            client.postMessage({
+                type: 'MK_PUSH_RECEIVED',
+                title: title,
+                body: options.body,
+                sound: soundUrl,
+                url: targetUrl
+            });
+        }
+    }).catch(() => {});
+
+    event.waitUntil(Promise.all([
+        self.registration.showNotification(title, options),
+        notifyOpenTabs
+    ]));
 });
 
 self.addEventListener('notificationclick', (event) => {

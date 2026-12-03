@@ -636,6 +636,12 @@ if (!preg_match('#^https?://#i', $defaultLogoUrl) && !str_starts_with($defaultLo
                 <i class="bi bi-info-circle-fill text-warning me-1"></i>
                 Clicking this notification navigates devotees safely to <code id="previewUrlTag">index.php</code>, focusing an existing tab when open or opening a new tab.
             </div>
+            <div class="mt-3 d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border">
+                <span class="small fw-semibold text-dark"><i class="bi bi-music-note-beamed text-danger me-1"></i>Notification Alert Tone</span>
+                <button type="button" id="adminTestSoundBtn" class="btn btn-sm btn-outline-danger rounded-pill fw-bold">
+                    <i class="bi bi-volume-up-fill me-1"></i> Play Sound
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -1104,6 +1110,27 @@ if (!preg_match('#^https?://#i', $defaultLogoUrl) && !str_starts_with($defaultLo
 document.addEventListener('DOMContentLoaded', function () {
     const baseUrl = <?= json_encode(BASE_URL) ?>;
     const vapidPubKey = <?= json_encode($vapidConfig['publicKey']) ?>;
+    const defaultBellSoundUrl = baseUrl + '/assets/audio/notification-bell.mp3';
+
+    function playAdminBellSound(src) {
+        try {
+            const audio = new Audio(src || defaultBellSoundUrl);
+            audio.play().catch(() => {});
+        } catch (e) {}
+    }
+
+    const adminTestSoundBtn = document.getElementById('adminTestSoundBtn');
+    if (adminTestSoundBtn) {
+        adminTestSoundBtn.addEventListener('click', () => playAdminBellSound());
+    }
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'MK_PUSH_RECEIVED') {
+                playAdminBellSound(event.data.sound);
+            }
+        });
+    }
 
     // --- Admin Self-Subscribe Helper for Instant Testing ---
     const selfSubBtn = document.getElementById('adminSubscribeSelfBtn');

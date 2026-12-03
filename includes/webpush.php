@@ -726,6 +726,7 @@ class WebPushService {
             'icon' => $icon,
             'badge' => $defaultIcon,
             'image' => $image !== '' ? $image : null,
+            'sound' => BASE_URL . '/assets/audio/notification-bell.mp3',
             'url' => $targetUrl,
             'track_click_url' => BASE_URL . '/api/push/track_click.php'
         ];

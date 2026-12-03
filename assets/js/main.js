@@ -422,6 +422,9 @@ function showNotificationToast(channel, message) {
     `;
 
     container.insertAdjacentHTML('beforeend', html);
+    if (typeof window.playNotificationBellSound === 'function') {
+        window.playNotificationBellSound();
+    }
     const toastEl = document.getElementById(toastId);
     const bsToast = new bootstrap.Toast(toastEl, { delay: 7000 });
     bsToast.show();

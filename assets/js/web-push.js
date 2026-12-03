@@ -10,9 +10,36 @@
     const baseUrl = (typeof BASE_URL !== 'undefined' ? BASE_URL : (cfg.baseUrl || '')).replace(/\/$/, '');
     const STORAGE_DECISION_KEY = 'mk_push_decision';
     const STORAGE_SYNCED_UID_KEY = 'mk_push_synced_uid';
+    const DEFAULT_SOUND_URL = baseUrl + '/assets/audio/notification-bell.mp3';
 
     let cachedPublicKey = null;
     let swRegistration = null;
+    let bellAudio = null;
+
+    function getBellAudio(customUrl) {
+        const src = customUrl || DEFAULT_SOUND_URL;
+        if (!bellAudio || (customUrl && bellAudio.dataset && bellAudio.dataset.src !== src)) {
+            bellAudio = new Audio(src);
+            bellAudio.preload = 'auto';
+            bellAudio.dataset.src = src;
+        }
+        return bellAudio;
+    }
+
+    function playNotificationSound(customUrl) {
+        try {
+            const audio = getBellAudio(customUrl);
+            audio.currentTime = 0;
+            const p = audio.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => {});
+            }
+        } catch (e) {
+            // Audio playback skipped cleanly if blocked by browser autoplay policy
+        }
+    }
+
+    window.playNotificationBellSound = playNotificationSound;
 
     function isWebPushSupported() {
         return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
@@ -158,6 +185,7 @@
             if (permission === 'granted') {
                 await subscribeBrowserToPush();
                 localStorage.setItem(STORAGE_DECISION_KEY, 'granted');
+                playNotificationSound();
 
                 if (source === 'popup') {
                     setPopupMessage('success', '<i class="bi bi-check-circle-fill me-1"></i> Notifications enabled! You will receive temple trip &amp; yatra updates.');
@@ -250,8 +278,17 @@
                         <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle me-1"></i>Subscribed</span>
                         <span class="small fw-semibold text-dark">Instant Yatra Alerts Active</span>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="mkPushCenterDisableBtn">Pause Alerts</button>
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill" id="mkPushTestSoundBtn" title="Play Temple Bell Notification Sound">
+                            <i class="bi bi-volume-up-fill"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="mkPushCenterDisableBtn">Pause Alerts</button>
+                    </div>
                 </div>`;
+            const testSoundBtn = document.getElementById('mkPushTestSoundBtn');
+            if (testSoundBtn) {
+                testSoundBtn.addEventListener('click', () => playNotificationSound());
+            }
             const disableBtn = document.getElementById('mkPushCenterDisableBtn');
             if (disableBtn) {
                 disableBtn.addEventListener('click', async () => {
@@ -280,6 +317,14 @@
     }
 
     async function initWebPush() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', (event) => {
+                if (event.data && event.data.type === 'MK_PUSH_RECEIVED') {
+                    playNotificationSound(event.data.sound || DEFAULT_SOUND_URL);
+                }
+            });
+        }
+
         await refreshNotificationCenterStatus();
 
         if (!isWebPushSupported()) {

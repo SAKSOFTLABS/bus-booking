@@ -243,7 +243,7 @@ require_once __DIR__ . '/includes/header.php';
 
         <!-- Right Column: Booking Breakdown Summary Card -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 sticky-top bg-white" style="top: 85px;">
+            <div class="card border-0 shadow-sm rounded-4 sticky-lg-top bg-white" style="top: 85px;">
                 <div class="card-header bg-maroon text-white p-4 rounded-top-4">
                     <div class="d-flex justify-content-between align-items-center">
                         <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-1 text-warning"></i> Yatra Summary</h5>
@@ -303,7 +303,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <!-- MOBILE SUBMIT BUTTON (Relocated right after Yatra Summary on mobile view) -->
-            <div class="d-lg-none mt-3">
+            <div class="d-lg-none mt-3 mb-4 pb-3 position-relative" style="z-index: 5;">
                 <button type="submit" class="btn btn-devotional btn-lg rounded-pill px-4 py-3 fw-bold shadow w-100 btn-proceed-payment" id="btnSubmitYatraBookingMobile">
                     <i class="bi bi-shield-lock-fill me-2"></i> Proceed to payment
                 </button>

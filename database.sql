@@ -496,4 +496,15 @@ INSERT INTO `push_templates` (`slug`, `name`, `title`, `message`, `target_url`, 
 ('upcoming_reminder', 'Upcoming Journey Reminder', 'Your Temple Journey is Coming!', 'Get ready for your upcoming temple pilgrimage.', 'my-bookings.php', 1),
 ('important_announcement', 'Important Announcement', 'My Kshethra Yathra Update', 'We have an important update for our devotees.', 'index.php', 1);
 
+DROP TABLE IF EXISTS `push_notification_reads`;
+CREATE TABLE `push_notification_reads` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `notification_key` varchar(64) NOT NULL,
+  `reader_key` varchar(80) NOT NULL,
+  `read_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_notif_reader` (`notification_key`,`reader_key`),
+  KEY `idx_reader_key` (`reader_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS=1;

@@ -134,6 +134,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($result['scheduled'])) {
                 setFlash('success', $result['message']);
                 $activeTab = 'history';
+            } elseif (!empty($result['in_app_only'])) {
+                setFlash('success', 'Notification posted to respective users\' Header Notification Bell! (0 active browser push subscriptions matched.)');
+                $activeTab = 'history';
             } elseif (!empty($result['success'])) {
                 $msg = "Notification dispatched! Targeted: {$result['total_targeted']}, Push Service Accepted: {$result['accepted_count']}, Failed: {$result['failed_count']}";
                 if (!empty($result['expired_deactivated'])) {
@@ -233,13 +236,13 @@ $ctrPercent = $totalAccepted > 0 ? round(($totalClicks / $totalAccepted) * 100, 
 $templates = $db->query("SELECT * FROM `push_templates` ORDER BY `id` ASC")->fetchAll();
 $vapidConfig = WebPushService::getVapidConfig();
 
-// --- Customers with active subscriptions for Targeting & Test dropdowns ---
+// --- Registered Customers for Selected Users Targeting & Test Subscribers ---
 $registeredUsersForTargeting = $db->query("
     SELECT u.id, u.name AS full_name, u.phone, COUNT(ps.id) AS active_devices
     FROM `customers` u
-    INNER JOIN `push_subscriptions` ps ON ps.user_id = u.id AND ps.is_active = 1
+    LEFT JOIN `push_subscriptions` ps ON ps.user_id = u.id AND ps.is_active = 1
     GROUP BY u.id
-    ORDER BY u.name ASC, u.id DESC
+    ORDER BY active_devices DESC, u.name ASC, u.id DESC
 ")->fetchAll();
 
 $activeSubscribersForTest = $db->query("
@@ -564,12 +567,12 @@ if (!preg_match('#^https?://#i', $defaultLogoUrl) && !str_starts_with($defaultLo
                         <select name="selected_user_ids[]" id="selectedUserSelect" class="form-select form-select-sm" multiple size="5">
                             <?php foreach ($registeredUsersForTargeting as $u): ?>
                                 <option value="<?= (int)$u['id'] ?>">
-                                    <?= htmlspecialchars(($u['full_name'] ?: 'Devotee') . ' (' . $u['phone'] . ') - ' . $u['active_devices'] . ' device(s)') ?>
+                                    <?= htmlspecialchars(($u['full_name'] ?: 'Devotee') . ' (' . $u['phone'] . ') - ' . ((int)$u['active_devices'] > 0 ? $u['active_devices'] . ' push device(s)' : 'Header Bell only')) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
                         <?php if (empty($registeredUsersForTargeting)): ?>
-                            <div class="text-muted small mt-1">No logged-in devotees have active push subscriptions yet.</div>
+                            <div class="text-muted small mt-1">No registered devotees found yet.</div>
                         <?php endif; ?>
                     </div>
 

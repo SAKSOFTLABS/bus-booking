@@ -1927,3 +1927,49 @@ body {
     }
 }
 
+/* Header Bell Unread Badge & Notification Center List */
+.mk-header-notif-badge {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+}
+
+.mk-notif-card {
+    display: block;
+    text-decoration: none;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 11px 13px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.mk-notif-card:hover {
+    background: #fff9fa;
+    border-color: #f2c6d4;
+    transform: translateY(-1px);
+}
+
+.mk-notif-card.unread {
+    background: #fdf2f5;
+    border-color: #f2c6d4;
+    border-left-color: #881337;
+}
+
+.mk-notif-card.booking {
+    border-left-color: #16a34a;
+}
+

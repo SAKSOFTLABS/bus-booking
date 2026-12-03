@@ -78,9 +78,9 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
         <!-- Right Action Icons (Notification Bell & Hamburger Menu) -->
         <div class="d-flex align-items-center gap-2 order-lg-last">
             <!-- Notification Bell Icon -->
-            <button type="button" class="header-icon-btn" data-bs-toggle="modal" data-bs-target="#notificationCenterModal" title="Alerts & Notifications">
+            <button type="button" id="mkHeaderBellBtn" class="header-icon-btn" data-bs-toggle="modal" data-bs-target="#notificationCenterModal" title="Alerts & Notifications" aria-label="Alerts and Notifications">
                 <i class="bi bi-bell fs-5"></i>
-                <span class="notif-dot"></span>
+                <span id="mkHeaderNotifBadge" class="mk-header-notif-badge d-none" aria-live="polite">0</span>
             </button>
 
             <!-- Hamburger Menu Button -->

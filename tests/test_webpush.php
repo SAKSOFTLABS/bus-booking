@@ -141,6 +141,56 @@ try {
     assertTrue(strlen($tok) === 64 && verifyCsrfToken($tok), 'Validates genuine CSRF token');
     assertTrue(!verifyCsrfToken('tampered_token_xyz'), 'Rejects tampered CSRF token');
 
+    echo "\n=== 7. Respective-User Header Bell Notifications & Read Receipts ===\n";
+    $insHdr = $db->prepare("
+        INSERT INTO `push_notifications` (`title`, `message`, `audience_type`, `selected_user_ids`, `send_mode`, `status`, `sent_at`, `idempotency_key`)
+        VALUES (?, ?, ?, ?, 'immediate', 'sent', NOW(), ?)
+    ");
+    $kAll = 'hdr_all_' . bin2hex(random_bytes(4));
+    $kReg = 'hdr_reg_' . bin2hex(random_bytes(4));
+    $kGuest = 'hdr_gst_' . bin2hex(random_bytes(4));
+    $kSel = 'hdr_sel_' . bin2hex(random_bytes(4));
+
+    $insHdr->execute(['Hdr All Test', 'For all users', 'all', null, $kAll]);
+    $idAll = (int)$db->lastInsertId();
+    $createdNotifIds[] = $idAll;
+
+    $insHdr->execute(['Hdr Registered Test', 'For logged-in users', 'registered', null, $kReg]);
+    $idReg = (int)$db->lastInsertId();
+    $createdNotifIds[] = $idReg;
+
+    $insHdr->execute(['Hdr Guest Test', 'For guests only', 'guest', null, $kGuest]);
+    $idGuest = (int)$db->lastInsertId();
+    $createdNotifIds[] = $idGuest;
+
+    $insHdr->execute(['Hdr Selected Test', 'For customer 9001 only', 'selected', json_encode([9001]), $kSel]);
+    $idSel = (int)$db->lastInsertId();
+    $createdNotifIds[] = $idSel;
+
+    $guestReader = 'g_test_' . bin2hex(random_bytes(6));
+    $custAReader = 'u_9001';
+    $custBReader = 'u_9002';
+
+    $guestFeed = WebPushService::getUserHeaderNotifications(null, '', $guestReader, 30);
+    $guestIds = array_filter(array_column($guestFeed['notifications'], 'notification_id'));
+    assertTrue(in_array($idAll, $guestIds, true) && in_array($idGuest, $guestIds, true), 'Guest sees All and Guest notifications in header bell');
+    assertTrue(!in_array($idReg, $guestIds, true) && !in_array($idSel, $guestIds, true), 'Guest does NOT see Registered or Selected-User notifications');
+
+    $custAFeed = WebPushService::getUserHeaderNotifications(['id' => 9001, 'phone' => ''], '', $custAReader, 30);
+    $custAIds = array_filter(array_column($custAFeed['notifications'], 'notification_id'));
+    assertTrue(in_array($idAll, $custAIds, true) && in_array($idReg, $custAIds, true) && in_array($idSel, $custAIds, true), 'Customer #9001 sees All, Registered, and their Selected notifications');
+    assertTrue(!in_array($idGuest, $custAIds, true), 'Logged-in customer does NOT see Guest-only notifications');
+
+    $custBFeed = WebPushService::getUserHeaderNotifications(['id' => 9002, 'phone' => ''], '', $custBReader, 30);
+    $custBIds = array_filter(array_column($custBFeed['notifications'], 'notification_id'));
+    assertTrue(!in_array($idSel, $custBIds, true), 'Customer #9002 does NOT see notification targeted only to Customer #9001');
+
+    WebPushService::markHeaderNotificationsRead($custAReader, ['push_' . $idAll, 'push_' . $idReg, 'push_' . $idSel]);
+    $custAAfterRead = WebPushService::getUserHeaderNotifications(['id' => 9001, 'phone' => ''], '', $custAReader, 30);
+    assertTrue($custAAfterRead['unread_count'] === 0, 'Customer #9001 unread count drops to 0 after marking read');
+
+    $db->prepare("DELETE FROM `push_notification_reads` WHERE `reader_key` IN (?, ?, ?)")->execute([$guestReader, $custAReader, $custBReader]);
+
 } finally {
     // Clean up temporary test artifacts in MySQL
     if (!empty($createdNotifIds)) {

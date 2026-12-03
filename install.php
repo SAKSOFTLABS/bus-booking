@@ -283,6 +283,16 @@ function installDatabase($forceReset = false) {
             `icon_url` VARCHAR(512) NULL,
             `is_active` TINYINT(1) NOT NULL DEFAULT 1,
             `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+
+        // Per-User / Visitor Notification Bell Read Receipts
+        "CREATE TABLE IF NOT EXISTS `push_notification_reads` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `notification_key` VARCHAR(64) NOT NULL,
+            `reader_key` VARCHAR(80) NOT NULL,
+            `read_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY `uniq_notif_reader` (`notification_key`, `reader_key`),
+            INDEX (`reader_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;"
     ];
 

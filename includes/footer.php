@@ -205,19 +205,16 @@
             <div class="modal-body p-4">
                 <div class="d-flex flex-column gap-3">
                     <div id="mkPushCenterStatusCard" class="p-3 rounded-3 border bg-white shadow-sm"></div>
-                    <div class="p-3 rounded-3 bg-light border-start border-4 border-warning">
-                        <div class="d-flex justify-content-between small text-muted mb-1">
-                            <strong>Darshan Special Notice</strong>
-                            <span>Today</span>
-                        </div>
-                        <p class="small text-dark mb-0">Daily Morning Temple Darshan bus services running on scheduled time. Book early to secure seats.</p>
+                    <div class="d-flex justify-content-between align-items-center pt-1">
+                        <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.4px;">Your Notifications</span>
+                        <button type="button" id="mkHeaderMarkAllReadBtn" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" style="color: #881337;">
+                            <i class="bi bi-check2-all me-1"></i>Mark all read
+                        </button>
                     </div>
-                    <div class="p-3 rounded-3 bg-light border-start border-4 border-success">
-                        <div class="d-flex justify-content-between small text-muted mb-1">
-                            <strong>Instant WhatsApp Confirmation</strong>
-                            <span>Active</span>
+                    <div id="mkHeaderNotifList" class="d-flex flex-column gap-2" style="max-height: 360px; overflow-y: auto;">
+                        <div class="text-center text-muted small py-3">
+                            <span class="spinner-border spinner-border-sm me-1"></span> Loading notifications...
                         </div>
-                        <p class="small text-dark mb-0">Devotees receive real-time booking confirmation and digital boarding passes via SMS and WhatsApp.</p>
                     </div>
                 </div>
             </div>

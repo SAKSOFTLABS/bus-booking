@@ -161,6 +161,15 @@ class WebPushService {
             UNIQUE KEY `uniq_slug` (`slug`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+        $db->exec("CREATE TABLE IF NOT EXISTS `push_notification_reads` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `notification_key` VARCHAR(64) NOT NULL,
+            `reader_key` VARCHAR(80) NOT NULL,
+            `read_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY `uniq_notif_reader` (`notification_key`, `reader_key`),
+            KEY `idx_reader_key` (`reader_key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
         // Seed default reusable templates if empty
         $tplCount = (int)$db->query("SELECT COUNT(*) FROM `push_templates`")->fetchColumn();
         if ($tplCount === 0) {
@@ -698,9 +707,24 @@ class WebPushService {
         $totalTargeted = count($subscriptions);
 
         if ($totalTargeted === 0) {
-            $db->prepare("UPDATE `push_notifications` SET `status` = 'failed', `total_targeted` = 0, `error_summary` = 'No active subscribers matched the selected audience.', `sent_at` = NOW() WHERE `id` = ?")
+            if ($notif['send_mode'] === 'test') {
+                $db->prepare("UPDATE `push_notifications` SET `status` = 'failed', `total_targeted` = 0, `error_summary` = 'No active subscriber found for test device.', `sent_at` = NOW() WHERE `id` = ?")
+                   ->execute([$notificationId]);
+                return ['success' => false, 'message' => 'No active subscriber found for the selected test device.'];
+            }
+
+            $db->prepare("UPDATE `push_notifications` SET `status` = 'sent', `total_targeted` = 0, `accepted_count` = 0, `failed_count` = 0, `error_summary` = 'Delivered to Header Notification Bell (0 active browser push subscriptions matched).', `sent_at` = NOW() WHERE `id` = ?")
                ->execute([$notificationId]);
-            return ['success' => false, 'message' => 'No active subscribers matched the selected audience.'];
+            return [
+                'success' => true,
+                'in_app_only' => true,
+                'notification_id' => (int)$notificationId,
+                'status' => 'sent',
+                'total_targeted' => 0,
+                'accepted_count' => 0,
+                'failed_count' => 0,
+                'expired_deactivated' => 0
+            ];
         }
 
         $defaultIcon = BASE_URL . '/' . ltrim(APP_LOGO, '/');
@@ -966,5 +990,209 @@ class WebPushService {
         }
 
         return true;
+    }
+
+    /**
+     * Fetch header bell notifications tailored strictly to the respective customer or guest visitor.
+     */
+    public static function getUserHeaderNotifications($customer = null, $subscriptionEndpoint = '', $readerKey = '', $limit = 15) {
+        self::ensureSchema();
+        $db = getDB();
+        $userId = ($customer && !empty($customer['id'])) ? (int)$customer['id'] : null;
+        $userPhone = ($customer && !empty($customer['phone'])) ? trim((string)$customer['phone']) : '';
+
+        $subId = null;
+        $subEndpoint = trim((string)$subscriptionEndpoint);
+        if ($subEndpoint !== '') {
+            $subStmt = $db->prepare("SELECT `id`, `user_id` FROM `push_subscriptions` WHERE `endpoint_hash` = ? LIMIT 1");
+            $subStmt->execute([hash('sha256', $subEndpoint)]);
+            $subRow = $subStmt->fetch();
+            if ($subRow) {
+                $subId = (int)$subRow['id'];
+            }
+        }
+
+        // Pull recent dispatched campaigns (sent/partial)
+        $candidates = $db->query("
+            SELECT `id`, `title`, `message`, `image_url`, `target_url`, `audience_type`, `selected_user_ids`, `send_mode`, `status`,
+                   COALESCE(`sent_at`, `created_at`) AS `display_at`
+            FROM `push_notifications`
+            WHERE `status` IN ('sent', 'partial')
+            ORDER BY `id` DESC
+            LIMIT 60
+        ")->fetchAll();
+
+        // Lookup any test notification deliveries matching this user/subscription
+        $testDeliveriesMap = [];
+        if ($userId !== null || $subId !== null) {
+            $tWhere = [];
+            $tParams = [];
+            if ($subId !== null) {
+                $tWhere[] = "d.subscription_id = ?";
+                $tParams[] = $subId;
+            }
+            if ($userId !== null) {
+                $tWhere[] = "s.user_id = ?";
+                $tParams[] = $userId;
+            }
+            $tStmt = $db->prepare("
+                SELECT DISTINCT d.notification_id, d.subscription_id
+                FROM `push_notification_deliveries` d
+                INNER JOIN `push_subscriptions` s ON d.subscription_id = s.id
+                WHERE " . implode(' OR ', $tWhere) . "
+            ");
+            $tStmt->execute($tParams);
+            foreach ($tStmt->fetchAll() as $td) {
+                $testDeliveriesMap[(int)$td['notification_id']] = (int)$td['subscription_id'];
+            }
+        }
+
+        $items = [];
+        foreach ($candidates as $row) {
+            $nid = (int)$row['id'];
+            $isForUser = false;
+
+            if ($row['send_mode'] === 'test') {
+                $isForUser = isset($testDeliveriesMap[$nid]);
+            } else {
+                switch ($row['audience_type']) {
+                    case 'all':
+                        $isForUser = true;
+                        break;
+                    case 'registered':
+                        $isForUser = ($userId !== null);
+                        break;
+                    case 'guest':
+                        $isForUser = ($userId === null);
+                        break;
+                    case 'selected':
+                        if ($userId !== null && !empty($row['selected_user_ids'])) {
+                            $sel = json_decode($row['selected_user_ids'], true);
+                            $isForUser = is_array($sel) && in_array($userId, array_map('intval', $sel), true);
+                        }
+                        break;
+                }
+            }
+
+            if (!$isForUser) {
+                continue;
+            }
+
+            $targetUrl = sanitizeTargetUrl($row['target_url'] ?: 'index.php', 'index.php');
+            if (!preg_match('#^https?://#i', $targetUrl) && !str_starts_with($targetUrl, '/')) {
+                $targetUrl = BASE_URL . '/' . ltrim($targetUrl, '/');
+            }
+
+            $image = trim((string)($row['image_url'] ?? ''));
+            if ($image !== '' && !preg_match('#^https?://#i', $image) && !str_starts_with($image, '/')) {
+                $image = BASE_URL . '/' . ltrim($image, '/');
+            }
+
+            $items[] = [
+                'notification_key' => 'push_' . $nid,
+                'notification_id' => $nid,
+                'subscription_id' => $testDeliveriesMap[$nid] ?? $subId,
+                'source' => 'push',
+                'badge_label' => ($row['send_mode'] === 'test' ? 'Test Alert' : ($row['audience_type'] === 'selected' ? 'Personal' : 'Announcement')),
+                'title' => $row['title'],
+                'message' => $row['message'],
+                'image_url' => $image !== '' ? $image : null,
+                'target_url' => $targetUrl,
+                'created_at' => $row['display_at'],
+                'timestamp' => strtotime($row['display_at']) ?: time()
+            ];
+        }
+
+        // Also include personal booking/trip updates (excluding OTP codes) for the logged-in customer ONLY
+        if ($userId !== null && $userPhone !== '') {
+            $logStmt = $db->prepare("
+                SELECT `id`, `channel`, `event_type`, `message`, `created_at`
+                FROM `notification_logs`
+                WHERE `recipient_type` = 'customer' AND `recipient_phone` = ? AND `event_type` != 'otp'
+                ORDER BY `id` DESC
+                LIMIT 10
+            ");
+            $logStmt->execute([$userPhone]);
+            $seenHashes = [];
+            foreach ($logStmt->fetchAll() as $lrow) {
+                $dedupKey = $lrow['event_type'] . '|' . date('Y-m-d H:i', strtotime($lrow['created_at'])) . '|' . md5($lrow['message']);
+                if (isset($seenHashes[$dedupKey])) {
+                    continue;
+                }
+                $seenHashes[$dedupKey] = true;
+
+                $eventTitleMap = [
+                    'booking_confirmation' => 'Booking Confirmed',
+                    'booking_cancelled' => 'Booking Cancelled',
+                    'trip_reminder' => 'Upcoming Yatra Reminder'
+                ];
+                $friendlyTitle = $eventTitleMap[$lrow['event_type']] ?? ucwords(str_replace('_', ' ', $lrow['event_type']));
+
+                $items[] = [
+                    'notification_key' => 'log_' . (int)$lrow['id'],
+                    'notification_id' => null,
+                    'subscription_id' => null,
+                    'source' => 'booking',
+                    'badge_label' => 'Booking Alert',
+                    'title' => $friendlyTitle,
+                    'message' => $lrow['message'],
+                    'image_url' => null,
+                    'target_url' => BASE_URL . '/my-bookings.php',
+                    'created_at' => $lrow['created_at'],
+                    'timestamp' => strtotime($lrow['created_at']) ?: time()
+                ];
+            }
+        }
+
+        usort($items, fn($a, $b) => $b['timestamp'] <=> $a['timestamp']);
+        $items = array_slice($items, 0, max(1, (int)$limit));
+
+        // Resolve read state for this respective reader
+        $readMap = [];
+        if ($readerKey !== '' && !empty($items)) {
+            $keys = array_column($items, 'notification_key');
+            $ph = implode(',', array_fill(0, count($keys), '?'));
+            $rStmt = $db->prepare("SELECT `notification_key` FROM `push_notification_reads` WHERE `reader_key` = ? AND `notification_key` IN ({$ph})");
+            $rStmt->execute(array_merge([$readerKey], $keys));
+            foreach ($rStmt->fetchAll(PDO::FETCH_COLUMN) as $rk) {
+                $readMap[$rk] = true;
+            }
+        }
+
+        $unreadCount = 0;
+        foreach ($items as &$item) {
+            $isRead = isset($readMap[$item['notification_key']]);
+            $item['is_read'] = $isRead;
+            $item['formatted_date'] = date('d M Y, h:i A', $item['timestamp']);
+            unset($item['timestamp']);
+            if (!$isRead) {
+                $unreadCount++;
+            }
+        }
+
+        return [
+            'notifications' => $items,
+            'unread_count' => $unreadCount
+        ];
+    }
+
+    public static function markHeaderNotificationsRead($readerKey, $notificationKeys = []) {
+        self::ensureSchema();
+        $readerKey = substr(trim((string)$readerKey), 0, 80);
+        if ($readerKey === '' || empty($notificationKeys) || !is_array($notificationKeys)) {
+            return 0;
+        }
+
+        $db = getDB();
+        $stmt = $db->prepare("INSERT IGNORE INTO `push_notification_reads` (`notification_key`, `reader_key`, `read_at`) VALUES (?, ?, NOW())");
+        $count = 0;
+        foreach ($notificationKeys as $k) {
+            $cleanKey = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '', (string)$k), 0, 64);
+            if ($cleanKey !== '') {
+                $stmt->execute([$cleanKey, $readerKey]);
+                $count += $stmt->rowCount();
+            }
+        }
+        return $count;
     }
 }

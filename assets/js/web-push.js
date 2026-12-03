@@ -15,6 +15,147 @@
     let cachedPublicKey = null;
     let swRegistration = null;
     let bellAudio = null;
+    let latestHeaderNotifications = [];
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    async function getCurrentSubscriptionEndpoint() {
+        if (!('serviceWorker' in navigator)) return '';
+        try {
+            const reg = await navigator.serviceWorker.getRegistration(baseUrl ? (baseUrl + '/') : '/');
+            if (!reg || !reg.pushManager) return '';
+            const sub = await reg.pushManager.getSubscription();
+            return sub ? (sub.endpoint || '') : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function updateHeaderBadge(unreadCount) {
+        const badge = document.getElementById('mkHeaderNotifBadge');
+        if (!badge) return;
+        const count = parseInt(unreadCount, 10) || 0;
+        if (count > 0) {
+            badge.textContent = count > 9 ? '9+' : String(count);
+            badge.classList.remove('d-none');
+        } else {
+            badge.textContent = '0';
+            badge.classList.add('d-none');
+        }
+    }
+
+    function renderHeaderNotifications(notifications, unreadCount) {
+        latestHeaderNotifications = Array.isArray(notifications) ? notifications : [];
+        updateHeaderBadge(unreadCount);
+
+        const listEl = document.getElementById('mkHeaderNotifList');
+        const markAllBtn = document.getElementById('mkHeaderMarkAllReadBtn');
+        if (!listEl) return;
+
+        if (markAllBtn) {
+            markAllBtn.classList.toggle('d-none', !(unreadCount > 0));
+        }
+
+        if (latestHeaderNotifications.length === 0) {
+            listEl.innerHTML = `
+                <div class="p-3 rounded-3 bg-light border text-center small text-muted">
+                    <i class="bi bi-bell-slash d-block fs-4 mb-1 text-secondary"></i>
+                    No new alerts right now. Temple trips, announcements, and booking updates for your account will appear here.
+                </div>`;
+            return;
+        }
+
+        listEl.innerHTML = latestHeaderNotifications.map((item) => {
+            const isUnread = !item.is_read;
+            const isBooking = item.source === 'booking';
+            const cls = 'mk-notif-card' + (isUnread ? ' unread' : '') + (isBooking ? ' booking' : '');
+            const badgeCls = isBooking
+                ? 'bg-success-subtle text-success'
+                : (item.badge_label === 'Personal' ? 'bg-warning text-dark' : 'bg-danger-subtle text-danger');
+            const thumbHtml = item.image_url
+                ? `<img src="${escapeHtml(item.image_url)}" alt="" class="rounded-2 mt-2 w-100" style="max-height:110px;object-fit:cover;">`
+                : '';
+            const unreadDot = isUnread
+                ? `<span class="badge rounded-pill ms-1" style="background:#881337;font-size:0.62rem;">New</span>`
+                : '';
+
+            return `
+                <a href="${escapeHtml(item.target_url || '#')}" class="${cls}" data-notif-key="${escapeHtml(item.notification_key)}" data-notif-id="${item.notification_id || ''}" data-sub-id="${item.subscription_id || ''}">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <div>
+                            <span class="badge ${badgeCls}" style="font-size:0.68rem;">${escapeHtml(item.badge_label || 'Alert')}</span>
+                            ${unreadDot}
+                        </div>
+                        <span class="text-muted" style="font-size:0.7rem;">${escapeHtml(item.formatted_date || '')}</span>
+                    </div>
+                    <div class="fw-bold text-dark small mb-1">${escapeHtml(item.title)}</div>
+                    <p class="text-secondary small mb-0" style="white-space:pre-line;line-height:1.35;">${escapeHtml(item.message)}</p>
+                    ${thumbHtml}
+                </a>`;
+        }).join('');
+
+        listEl.querySelectorAll('.mk-notif-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                const nid = card.dataset.notifId;
+                const sid = card.dataset.subId;
+                const key = card.dataset.notifKey;
+                if (nid && navigator.sendBeacon) {
+                    const payload = new Blob([JSON.stringify({
+                        notification_id: parseInt(nid, 10),
+                        subscription_id: sid ? parseInt(sid, 10) : null
+                    })], { type: 'application/json' });
+                    navigator.sendBeacon(baseUrl + '/api/push/track_click.php', payload);
+                }
+                if (key && card.classList.contains('unread')) {
+                    markNotificationsRead([key]);
+                }
+            });
+        });
+    }
+
+    async function refreshHeaderNotifications() {
+        try {
+            const endpoint = await getCurrentSubscriptionEndpoint();
+            const qs = endpoint ? ('?endpoint=' + encodeURIComponent(endpoint)) : '';
+            const res = await fetch(baseUrl + '/api/push/user_notifications.php' + qs, { cache: 'no-store' });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (json.success && json.data) {
+                renderHeaderNotifications(json.data.notifications, json.data.unread_count);
+            }
+        } catch (e) {
+            // Non-blocking header feed
+        }
+    }
+
+    async function markNotificationsRead(keys) {
+        try {
+            const endpoint = await getCurrentSubscriptionEndpoint();
+            const res = await fetch(baseUrl + '/api/push/user_notifications.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'mark_read',
+                    endpoint: endpoint,
+                    notification_keys: keys || []
+                })
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (json.success && json.data) {
+                renderHeaderNotifications(json.data.notifications, json.data.unread_count);
+            }
+        } catch (e) {
+            // Non-blocking
+        }
+    }
 
     function getBellAudio(customUrl) {
         const src = customUrl || DEFAULT_SOUND_URL;
@@ -321,11 +462,31 @@
             navigator.serviceWorker.addEventListener('message', (event) => {
                 if (event.data && event.data.type === 'MK_PUSH_RECEIVED') {
                     playNotificationSound(event.data.sound || DEFAULT_SOUND_URL);
+                    refreshHeaderNotifications();
                 }
             });
         }
 
+        const notifModalEl = document.getElementById('notificationCenterModal');
+        if (notifModalEl) {
+            notifModalEl.addEventListener('show.bs.modal', async () => {
+                await refreshHeaderNotifications();
+                const unreadKeys = latestHeaderNotifications
+                    .filter((n) => !n.is_read)
+                    .map((n) => n.notification_key);
+                if (unreadKeys.length > 0) {
+                    setTimeout(() => markNotificationsRead(unreadKeys), 1200);
+                }
+            });
+        }
+
+        const markAllBtn = document.getElementById('mkHeaderMarkAllReadBtn');
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', () => markNotificationsRead([]));
+        }
+
         await refreshNotificationCenterStatus();
+        await refreshHeaderNotifications();
 
         if (!isWebPushSupported()) {
             return;

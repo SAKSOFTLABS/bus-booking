@@ -1329,3 +1329,397 @@ body {
     }
 }
 
+/* ================= BUS DETAILS & TRIP SELECTION PAGE ================= */
+
+.yatra-stepper-bar {
+    background: #ffffff;
+    border-bottom: 1px solid #f2e4e9;
+    padding: 12px 0;
+}
+
+.yatra-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.yatra-stepper::-webkit-scrollbar {
+    display: none;
+}
+
+.yatra-step-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.yatra-step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+    background: #ffffff;
+}
+
+.yatra-step-item.active {
+    background: #881337;
+    color: #ffffff;
+    padding: 4px 12px 4px 5px;
+    border-radius: 50px;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(136, 19, 55, 0.25);
+}
+
+.yatra-step-item.active .yatra-step-num {
+    border-color: #f59e0b;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.yatra-step-line {
+    flex: 1 1 18px;
+    min-width: 12px;
+    height: 1px;
+    background: #e2e8f0;
+}
+
+.yatra-date-card {
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid #f2e4e9;
+    box-shadow: 0 6px 20px rgba(136, 19, 55, 0.06);
+    padding: 16px;
+}
+
+.yatra-date-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #fdf2f5;
+    color: #881337;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.yatra-choose-date-btn {
+    position: relative;
+    background: #fdf2f5;
+    color: #881337;
+    border: 1px solid #f2c6d4;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s;
+}
+
+.yatra-choose-date-btn:hover {
+    background: #fce7ee;
+    border-color: #881337;
+}
+
+.yatra-choose-date-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+}
+
+.yatra-date-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@media (max-width: 576px) {
+    .yatra-date-strip {
+        grid-template-columns: repeat(5, minmax(60px, 1fr));
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .yatra-date-strip::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.yatra-date-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    text-decoration: none;
+    color: #1e293b;
+    transition: all 0.2s ease;
+    min-height: 70px;
+}
+
+.yatra-date-tile:hover {
+    border-color: #881337;
+    background: #fdf2f5;
+    color: #1e293b;
+}
+
+.yatra-date-tile .yd-top {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.1;
+}
+
+.yatra-date-tile .yd-mid {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+    margin: 2px 0;
+}
+
+.yatra-date-tile .yd-bot {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.1;
+}
+
+.yatra-date-tile.active {
+    background: #881337;
+    border-color: #881337;
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(136, 19, 55, 0.28);
+}
+
+.yatra-date-tile.active .yd-top,
+.yatra-date-tile.active .yd-mid,
+.yatra-date-tile.active .yd-bot {
+    color: #ffffff;
+}
+
+.yatra-date-check {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #FFC107;
+    color: #4c0519;
+    font-size: 0.68rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.yatra-departure-pill {
+    background: #fce7ee;
+    color: #881337;
+    border: 1px solid #f5ccd8;
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.trip-detail-card {
+    background: #ffffff;
+    border-radius: 22px;
+    border: 1px solid #f2d3de;
+    box-shadow: 0 8px 26px rgba(136, 19, 55, 0.08);
+    padding: 16px;
+}
+
+.trip-bus-thumb {
+    width: 170px;
+    height: 112px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #292524;
+    border: 1px solid #f1f5f9;
+}
+
+@media (max-width: 576px) {
+    .trip-bus-thumb {
+        width: 138px;
+        height: 98px;
+    }
+}
+
+.trip-bus-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.trip-direct-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fdf2f5;
+    color: #881337;
+    border: 1px solid #f5ccd8;
+    border-radius: 50px;
+    padding: 3px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.trip-specs-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.trip-meta-strip {
+    background: #fdf2f5;
+    border: 1px solid #f7dce5;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.trip-meta-block {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.trip-meta-label {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.trip-meta-value {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #881337;
+    line-height: 1.2;
+}
+
+.trip-avail-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.trip-avail-pill.open {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.trip-avail-pill.fast {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.trip-fare-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 0;
+}
+
+.trip-fare-amount {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: #881337;
+    line-height: 1.1;
+}
+
+.btn-book-seat-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #881337 0%, #6b0f2b 100%);
+    color: #FFC107 !important;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 13px 28px;
+    border-radius: 50px;
+    text-decoration: none;
+    border: 0;
+    box-shadow: 0 6px 16px rgba(136, 19, 55, 0.28);
+    transition: all 0.2s ease;
+    min-width: 190px;
+}
+
+.btn-book-seat-cta:hover {
+    background: linear-gradient(135deg, #6b0f2b 0%, #4c0519 100%);
+    color: #FFC107 !important;
+    transform: translateY(-1px);
+}
+
+.trip-stops-footer {
+    border-top: 1px solid #f1f5f9;
+    padding-top: 12px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.82rem;
+}
+
+.trip-stop-chip {
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    border-radius: 50px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+

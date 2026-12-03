@@ -76,6 +76,29 @@ while ($row = $busPickupStmt->fetch()) {
     $busPickupStops[$row['bus_id']][] = $row['pickup_name'];
 }
 
+// Pre-fetch active upcoming trip dates per bus for the Available Dates strip
+$busAvailableDates = [];
+if (!empty($buses)) {
+    $busIds = array_column($buses, 'id');
+    $placeholders = implode(',', array_fill(0, count($busIds), '?'));
+    $datesStmt = $db->prepare("
+        SELECT t.bus_id,
+               t.trip_date,
+               MIN(t.rate_per_seat) as day_rate,
+               SUM(GREATEST(0, t.total_capacity - t.booked_seats)) as day_available_seats
+        FROM `trips` t
+        WHERE t.bus_id IN ({$placeholders})
+          AND t.status = 'scheduled'
+          AND t.trip_date >= CURDATE()
+        GROUP BY t.bus_id, t.trip_date
+        ORDER BY t.trip_date ASC
+    ");
+    $datesStmt->execute($busIds);
+    while ($dRow = $datesStmt->fetch()) {
+        $busAvailableDates[$dRow['bus_id']][] = $dRow;
+    }
+}
+
 // Fetch active hero slider banners from hero_slides table
 $heroSlidesStmt = $db->query("SELECT * FROM `hero_slides` WHERE is_active = 1 ORDER BY display_order ASC, id ASC");
 $heroSlides = $heroSlidesStmt->fetchAll();
@@ -387,94 +410,116 @@ require_once __DIR__ . '/includes/header.php';
                             }
                         }
                     }
+                    // Active upcoming dates for this bus (up to 7 dates shown in scrollable strip)
+                    $availDatesList = array_slice($busAvailableDates[$bus['id']] ?? [], 0, 7);
+                    $activeDateRate = $busRate;
+                    foreach ($availDatesList as $dItem) {
+                        if ($dItem['trip_date'] === $cardTripDate) {
+                            $activeDateRate = (float)$dItem['day_rate'];
+                            break;
+                        }
+                    }
                 ?>
                     <div class="col-12 col-md-6 col-lg-4">
-                        <div class="horizontal-bus-card">
-                            <!-- Top: Full-Width Bus Photo -->
-                            <a href="<?= $busDetailsUrl ?>" class="bus-img-col text-decoration-none">
+                        <div class="horizontal-bus-card" data-bus-card-id="<?= $bus['id'] ?>">
+                            <!-- Top: Full-Width Inset Rounded Bus Photo -->
+                            <a href="<?= $busDetailsUrl ?>" class="bus-img-col text-decoration-none bus-card-link">
                                 <img src="<?= htmlspecialchars($busImg) ?>" alt="<?= htmlspecialchars($bus['name']) ?>" loading="lazy" onerror="this.src='<?= BASE_URL ?>/assets/images/bus1_mockup.png'">
                                 <span class="bus-img-badge-left">
-                                    <i class="bi bi-calendar-event text-warning"></i>
-                                    <?= formatDate($cardTripDate, 'd M Y') ?>
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                    <?= htmlspecialchars($badgeHighlight) ?>
                                 </span>
-                                <?php if ($availSeats > 0): ?>
-                                    <span class="bus-img-badge-right bg-success text-white">
-                                        <?= $availSeats ?> Seats Left
-                                    </span>
-                                <?php else: ?>
-                                    <span class="bus-img-badge-right bg-danger text-white">
-                                        Housefull
-                                    </span>
-                                <?php endif; ?>
+                                <span class="bus-img-badge-right">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M4 18V21H7V18H17V21H20V18C20 16.3431 18.6569 15 17 15H7C5.34315 15 4 16.3431 4 18Z"/>
+                                        <path d="M6 13V5C6 3.89543 6.89543 3 8 3H16C17.1046 3 18 3.89543 18 5V13H6Z"/>
+                                    </svg>
+                                    <?= $capacity ?> Seats
+                                </span>
                             </a>
 
                             <!-- Bottom: Details -->
                             <div class="bus-info-col">
                                 <div>
-                                    <!-- Top: Bus Title & Fare -->
+                                    <!-- Row 1: Bus Title & Fare -->
                                     <div class="d-flex justify-content-between align-items-start gap-2">
                                         <div>
                                             <h4 class="bus-name-title">
-                                                <a href="<?= $busDetailsUrl ?>" class="text-decoration-none text-dark">
+                                                <a href="<?= $busDetailsUrl ?>" class="text-decoration-none text-dark bus-card-link">
                                                     <?= htmlspecialchars($bus['name']) ?>
                                                 </a>
                                             </h4>
                                         </div>
                                         <div class="bus-rate-display">
-                                            <div class="bus-rate-amount"><?= htmlspecialchars(APP_CURRENCY_SYMBOL) ?> <?= number_format($busRate, 0) ?></div>
-                                            <div class="bus-rate-unit">per seat</div>
+                                            <div class="bus-rate-amount bus-card-rate"><?= htmlspecialchars(APP_CURRENCY_SYMBOL) ?><?= number_format($activeDateRate, 0) ?></div>
+                                            <div class="bus-rate-unit">Per Seat</div>
                                         </div>
                                     </div>
 
-                                    <!-- Badges Row -->
+                                    <!-- Row 2: Specs Row -->
                                     <div class="bus-specs-row">
-                                        <!-- Seats -->
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#9a3412">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#c2410c">
                                                 <path d="M4 18V21H7V18H17V21H20V18C20 16.3431 18.6569 15 17 15H7C5.34315 15 4 16.3431 4 18Z"/>
                                                 <path d="M6 13V5C6 3.89543 6.89543 3 8 3H16C17.1046 3 18 3.89543 18 5V13H6Z"/>
                                             </svg>
                                             <span><?= $capacity ?> Seats</span>
                                         </div>
 
-                                        <!-- AC / Non-AC -->
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <i class="bi bi-snow text-info"></i>
+                                            <i class="bi bi-snow" style="color: #ea580c;"></i>
                                             <span><?= $isAC ? 'AC' : 'Non-AC' ?></span>
                                         </div>
 
-                                        <!-- Rating / Highlight -->
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <i class="bi bi-star-fill text-warning"></i>
+                                            <i class="bi bi-shield-check text-success"></i>
                                             <span><?= htmlspecialchars($badgeHighlight) ?></span>
                                         </div>
                                     </div>
 
-                                    <!-- Pickup Points Row -->
+                                    <!-- Row 3: Pickup Points -->
                                     <div class="bus-pickups-row">
-                                        <i class="bi bi-geo-alt-fill text-dark me-1"></i>
-                                        <strong class="text-dark">Pickup Points</strong>
-                                        <div class="text-muted small ps-3">
-                                            <?= htmlspecialchars($stopsDisplay) ?>
+                                        <i class="bi bi-geo-alt-fill mt-1" style="color: #ea580c; font-size: 1rem;"></i>
+                                        <div>
+                                            <strong class="text-dark d-block">Pickup Points</strong>
+                                            <div class="text-muted small">
+                                                <?= htmlspecialchars($stopsDisplay) ?>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Row 4: Available Dates Strip -->
+                                    <div class="bus-dates-section">
+                                        <div class="bus-dates-label">
+                                            <i class="bi bi-calendar-event" style="color: #ea580c;"></i>
+                                            <span>Available Dates</span>
+                                        </div>
+                                        <div class="bus-dates-strip">
+                                            <?php foreach ($availDatesList as $dIdx => $dItem):
+                                                $dDate = $dItem['trip_date'];
+                                                $isPillActive = ($dDate === $cardTripDate) || (!$isDateFiltered && $dIdx === 0 && empty(array_filter($availDatesList, fn($x) => $x['trip_date'] === $cardTripDate)));
+                                                $dRate = (float)$dItem['day_rate'];
+                                                $dUrl = BASE_URL . '/bus-details.php?id=' . $bus['id'] . '&date=' . urlencode($dDate) . '&seats=' . $selectedSeats . '&pickup_id=' . $selectedPickup;
+                                            ?>
+                                                <button type="button"
+                                                        class="bus-date-pill <?= $isPillActive ? 'active' : '' ?>"
+                                                        data-date="<?= htmlspecialchars($dDate) ?>"
+                                                        data-rate="<?= htmlspecialchars(APP_CURRENCY_SYMBOL . number_format($dRate, 0)) ?>"
+                                                        data-url="<?= htmlspecialchars($dUrl) ?>">
+                                                    <span class="date-main"><?= date('M d', strtotime($dDate)) ?></span>
+                                                    <span class="date-day"><?= date('D', strtotime($dDate)) ?></span>
+                                                </button>
+                                            <?php endforeach; ?>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Bottom Row: Direct to Temple badge & Book Now Button -->
-                                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top flex-wrap gap-2">
-                                    <span class="badge-direct-temple">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M12 2L15 6H9L12 2Z"/>
-                                            <path d="M5 9L12 5L19 9V13H5V9Z"/>
-                                            <path d="M3 13L12 8L21 13V21H15V16H9V21H3V13Z"/>
-                                        </svg>
-                                        Direct to Temple
-                                    </span>
-
-                                    <a href="<?= $busDetailsUrl ?>" class="btn-book-now-pill">
-                                        Book Now <i class="bi bi-arrow-right"></i>
-                                    </a>
-                                </div>
+                                <!-- Row 5: Full-Width Book Now CTA Button -->
+                                <a href="<?= $busDetailsUrl ?>" class="btn-book-now-full bus-card-link">
+                                    <i class="bi bi-ticket-perforated-fill"></i>
+                                    <span>Book Now</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -540,6 +585,27 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // 4. Bus Card Available Date Pill Selector
+    document.querySelectorAll('.horizontal-bus-card').forEach(card => {
+        const pills = card.querySelectorAll('.bus-date-pill');
+        const rateEl = card.querySelector('.bus-card-rate');
+        const links = card.querySelectorAll('.bus-card-link');
+
+        pills.forEach(pill => {
+            pill.addEventListener('click', function () {
+                pills.forEach(p => p.classList.remove('active'));
+                this.classList.add('active');
+
+                if (rateEl && this.dataset.rate) {
+                    rateEl.textContent = this.dataset.rate;
+                }
+                if (this.dataset.url) {
+                    links.forEach(link => link.setAttribute('href', this.dataset.url));
+                }
+            });
+        });
+    });
 });
 </script>
 

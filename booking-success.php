@@ -49,19 +49,6 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Notification Alert Box -->
-    <div class="row justify-content-center mb-4">
-        <div class="col-lg-8">
-            <div class="alert alert-success d-flex align-items-center gap-3 shadow-sm rounded-3">
-                <i class="bi bi-chat-check-fill fs-3 text-success"></i>
-                <div class="small">
-                    <strong>SMS & WhatsApp Confirmation Dispatched:</strong>
-                    <div>Trip schedule, pickup details, and ticket reference have been sent to <strong><?= htmlspecialchars($booking['customer_phone']) ?></strong>.</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Ticket Voucher Card -->
     <div class="row justify-content-center">
         <div class="col-lg-8">

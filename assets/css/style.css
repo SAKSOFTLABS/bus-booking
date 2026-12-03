@@ -965,24 +965,23 @@ body {
     background: #ffffff;
     border-radius: 18px;
     border: 1px solid #f1f5f9;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
     overflow: hidden;
-    margin-bottom: 1.15rem;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
+    height: 100%;
     transition: all 0.25s ease;
 }
 
 .horizontal-bus-card:hover {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.09);
+    transform: translateY(-3px);
     border-color: #fed7aa;
 }
 
 .bus-img-col {
-    width: 38%;
-    min-width: 130px;
-    max-width: 195px;
+    width: 100%;
+    height: 215px;
     position: relative;
     overflow: hidden;
     background: #292524;
@@ -993,11 +992,44 @@ body {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.horizontal-bus-card:hover .bus-img-col img {
+    transform: scale(1.03);
+}
+
+.bus-img-badge-left {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(15, 23, 42, 0.84);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.bus-img-badge-right {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
 }
 
 .bus-info-col {
     flex: 1;
-    padding: 12px 16px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;

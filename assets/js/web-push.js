@@ -306,23 +306,6 @@
         return sub;
     }
 
-    async function unsubscribeBrowserFromPush() {
-        if (!isWebPushSupported()) return;
-        const reg = await getOrRegisterServiceWorker();
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-            const endpoint = sub.endpoint;
-            await sub.unsubscribe();
-            await fetch(baseUrl + '/api/push/unsubscribe.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ endpoint: endpoint })
-            }).catch(() => {});
-        }
-        localStorage.setItem(STORAGE_DECISION_KEY, 'unsubscribed');
-        localStorage.removeItem(STORAGE_SYNCED_UID_KEY);
-    }
-
     function setPopupMessage(type, text) {
         const feedbackEl = document.getElementById('mkPushFeedback');
         if (!feedbackEl) return;
@@ -379,7 +362,6 @@
                     setTimeout(() => hidePermissionPopup('granted'), 2100);
                 }
                 await refreshNotificationCenterStatus();
-                await refreshProfileNotificationSettings();
             } else if (permission === 'denied') {
                 localStorage.setItem(STORAGE_DECISION_KEY, 'denied');
                 const deniedHint = '<i class="bi bi-shield-exclamation me-1"></i> Notifications are blocked in your browser. To enable later, open <strong>Browser Site Settings</strong> (lock/info icon in address bar) &rarr; allow <strong>Notifications</strong>.';
@@ -391,14 +373,12 @@
                     if (laterBtn) laterBtn.textContent = 'Close';
                 }
                 await refreshNotificationCenterStatus();
-                await refreshProfileNotificationSettings();
             } else {
                 // User dismissed native dialog without deciding
                 if (source === 'popup') {
                     hidePermissionPopup('dismissed');
                 }
                 await refreshNotificationCenterStatus();
-                await refreshProfileNotificationSettings();
             }
         } catch (err) {
             if (source === 'popup') {
@@ -492,102 +472,6 @@
         }
     }
 
-    async function refreshProfileNotificationSettings() {
-        const panel = document.getElementById('mkProfilePushStatusBody');
-        if (!panel) return;
-
-        if (!isWebPushSupported()) {
-            if (isIosDevice() && !isStandalonePwa()) {
-                panel.innerHTML = `
-                    <div class="text-muted small">
-                        On iOS Safari (16.4+), tap <strong>Share &rarr; Add to Home Screen</strong> first, then open the app to manage Web Push alerts.
-                    </div>`;
-            } else {
-                panel.innerHTML = `
-                    <div class="text-muted small">
-                        Browser push notifications are not supported on this browser. SMS &amp; WhatsApp booking alerts remain active.
-                    </div>`;
-            }
-            return;
-        }
-
-        const perm = Notification.permission;
-        if (perm === 'denied') {
-            panel.innerHTML = `
-                <div class="d-flex align-items-start gap-2">
-                    <i class="bi bi-bell-slash-fill text-danger fs-5"></i>
-                    <div class="text-muted small">
-                        Notifications are currently blocked in your browser settings. To enable alerts, click the lock/settings icon in the address bar and allow <strong>Notifications</strong>.
-                    </div>
-                </div>`;
-            return;
-        }
-
-        let sub = null;
-        try {
-            const reg = await getOrRegisterServiceWorker();
-            sub = await reg.pushManager.getSubscription();
-        } catch (e) {
-            sub = null;
-        }
-
-        if (perm === 'granted' && sub) {
-            panel.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle me-1"></i>Alerts Active</span>
-                            <span class="fw-semibold text-dark small">Push notifications enabled on this device</span>
-                        </div>
-                        <div class="text-muted small">Pause anytime if you prefer not to receive browser alerts on this device.</div>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill" id="mkProfileTestSoundBtn" title="Test Notification Sound">
-                            <i class="bi bi-volume-up-fill me-1"></i>Test Sound
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill fw-semibold px-3" id="mkProfilePauseBtn">
-                            <i class="bi bi-bell-slash me-1"></i>Pause Alerts
-                        </button>
-                    </div>
-                </div>`;
-
-            const testBtn = document.getElementById('mkProfileTestSoundBtn');
-            if (testBtn) {
-                testBtn.addEventListener('click', () => playNotificationSound());
-            }
-            const pauseBtn = document.getElementById('mkProfilePauseBtn');
-            if (pauseBtn) {
-                pauseBtn.addEventListener('click', async () => {
-                    pauseBtn.disabled = true;
-                    pauseBtn.textContent = 'Pausing...';
-                    await unsubscribeBrowserFromPush();
-                    await refreshNotificationCenterStatus();
-                    await refreshProfileNotificationSettings();
-                });
-            }
-        } else {
-            const isPaused = localStorage.getItem(STORAGE_DECISION_KEY) === 'unsubscribed';
-            panel.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="badge bg-secondary rounded-pill">${isPaused ? 'Alerts Paused' : 'Not Subscribed'}</span>
-                            <span class="fw-semibold text-dark small">Temple trips, departures &amp; announcements</span>
-                        </div>
-                        <div class="text-muted small">Enable browser alerts to get notified instantly on this device.</div>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" id="mkProfileEnableBtn">
-                        <i class="bi bi-bell-fill me-1"></i>${isPaused ? 'Resume Alerts' : 'Enable Alerts'}
-                    </button>
-                </div>`;
-
-            const enableBtn = document.getElementById('mkProfileEnableBtn');
-            if (enableBtn) {
-                enableBtn.addEventListener('click', () => handleEnableClick(enableBtn, 'profile'));
-            }
-        }
-    }
-
     async function initWebPush() {
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('message', (event) => {
@@ -617,7 +501,6 @@
         }
 
         await refreshNotificationCenterStatus();
-        await refreshProfileNotificationSettings();
         await refreshHeaderNotifications();
 
         if (!isWebPushSupported()) {

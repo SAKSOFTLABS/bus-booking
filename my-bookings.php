@@ -143,16 +143,6 @@ require_once __DIR__ . '/includes/header.php';
                         Don't have an account? Simply enter your phone number to automatically sign in or view your guest bookings!
                     </div>
                 </div>
-
-                <!-- Browser Notification Preferences (Guest Profile) -->
-                <div class="card border-0 shadow-sm rounded-4 mt-3" id="mkProfilePushCard">
-                    <div class="card-body p-3">
-                        <div class="small fw-bold text-dark mb-2">
-                            <i class="bi bi-bell-fill me-1" style="color: #881337;"></i>Notification Preferences
-                        </div>
-                        <div id="mkProfilePushStatusBody" class="small text-muted">Checking notification status...</div>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -171,16 +161,6 @@ require_once __DIR__ . '/includes/header.php';
                 <a href="<?= BASE_URL ?>/my-bookings.php?logout=1" class="btn btn-outline-danger rounded-pill px-3 btn-sm">
                     <i class="bi bi-box-arrow-right me-1"></i> Sign Out
                 </a>
-            </div>
-        </div>
-
-        <!-- Profile Notification Preferences Card -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4" id="mkProfilePushCard" style="border-left: 4px solid #881337 !important;">
-            <div class="card-body p-3 p-md-4">
-                <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.4px;">
-                    <i class="bi bi-bell-fill me-1" style="color: #881337;"></i>Notification Preferences
-                </div>
-                <div id="mkProfilePushStatusBody" class="small text-muted">Checking notification status...</div>
             </div>
         </div>
 

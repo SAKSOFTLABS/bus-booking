@@ -1731,3 +1731,61 @@ body {
     font-weight: 600;
 }
 
+/* ================= MY BOOKINGS GRID CARDS ================= */
+
+.my-booking-card {
+    background: linear-gradient(180deg, #fff9fa 0%, #fdf1f5 100%);
+    border: 1px solid #f2c6d4;
+    border-radius: 20px;
+    box-shadow: 0 6px 22px rgba(136, 19, 55, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.my-booking-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(136, 19, 55, 0.14);
+}
+
+.my-booking-card-head {
+    background: #881337;
+    color: #ffffff;
+    padding: 13px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.my-booking-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.my-booking-meta-box {
+    background: #ffffff;
+    border: 1px solid #f2d3de;
+    border-radius: 12px;
+    padding: 9px 11px;
+}
+
+.my-booking-meta-box .mb-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #64748b;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.my-booking-meta-box .mb-val {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.25;
+}
+

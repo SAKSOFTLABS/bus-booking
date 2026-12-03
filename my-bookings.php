@@ -150,12 +150,12 @@ require_once __DIR__ . '/includes/header.php';
         <!-- Customer Is Logged In: Show Trip History & Account Details -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
             <div>
-                <span class="badge bg-primary-subtle text-primary border border-primary mb-1">Customer Portal</span>
-                <h3 class="fw-bold text-navy mb-0">Welcome, <?= htmlspecialchars($customer['name']) ?>!</h3>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle mb-1">Customer Portal</span>
+                <h3 class="fw-bold text-dark mb-0">Welcome, <?= htmlspecialchars($customer['name']) ?>!</h3>
                 <p class="text-muted small mb-0"><i class="bi bi-phone me-1"></i> <?= htmlspecialchars($customer['phone']) ?></p>
             </div>
             <div class="d-flex gap-2">
-                <a href="<?= BASE_URL ?>/index.php" class="btn btn-primary rounded-pill px-3 btn-sm fw-bold">
+                <a href="<?= BASE_URL ?>/index.php" class="btn btn-devotional rounded-pill px-3 btn-sm fw-bold">
                     <i class="bi bi-plus-circle me-1"></i> Book New Seat
                 </a>
                 <a href="<?= BASE_URL ?>/my-bookings.php?logout=1" class="btn btn-outline-danger rounded-pill px-3 btn-sm">
@@ -164,127 +164,160 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
 
-        <!-- Bookings List Table / Cards -->
-        <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold mb-0"><i class="bi bi-ticket-detailed me-2 text-primary"></i> Your Bookings & Trip History</h5>
-                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill"><?= count($bookings) ?> Total Record(s)</span>
-            </div>
-
-            <div class="card-body p-4">
-                <?php if (empty($bookings)): ?>
-                    <div class="text-center py-5">
-                        <i class="bi bi-ticket-perforated display-4 text-muted d-block mb-3"></i>
-                        <h5>No bookings found for <?= htmlspecialchars($customer['phone']) ?></h5>
-                        <p class="text-muted small">You haven't booked any bus trips yet.</p>
-                        <a href="<?= BASE_URL ?>/index.php" class="btn btn-primary rounded-pill px-4">Book Your First Seat</a>
-                    </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Booking Ref</th>
-                                    <th>Trip Date & Time</th>
-                                    <th>Bus & Route</th>
-                                    <th>Boarding Point</th>
-                                    <th>Seats</th>
-                                    <th>Total Paid</th>
-                                    <th>Status</th>
-                                    <th class="text-end">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($bookings as $b): 
-                                    $isUpcoming = strtotime($b['trip_date']) >= strtotime(date('Y-m-d'));
-                                ?>
-                                    <tr>
-                                        <td>
-                                            <strong class="font-monospace text-primary"><?= htmlspecialchars($b['booking_ref']) ?></strong>
-                                            <div class="small text-muted"><?= date('d M Y, h:i A', strtotime($b['created_at'])) ?></div>
-                                        </td>
-                                        <td>
-                                            <strong><?= formatDate($b['trip_date']) ?></strong>
-                                            <div class="small text-muted"><i class="bi bi-clock me-1"></i><?= formatTime($b['departure_time']) ?></div>
-                                        </td>
-                                        <td>
-                                            <strong><?= htmlspecialchars($b['bus_name']) ?></strong>
-                                            <div class="small text-muted">To: <?= htmlspecialchars($settings['destination_name']) ?></div>
-                                            <?php if (!empty($b['passenger_names'])): ?>
-                                                <div class="small text-danger"><i class="bi bi-people-fill me-1"></i><?= htmlspecialchars($b['passenger_names']) ?></div>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>
-                                            <?= htmlspecialchars($b['pickup_name']) ?>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-dark rounded-pill px-2"><?= $b['seats_count'] ?> Seat(s)</span>
-                                        </td>
-                                        <td>
-                                            <strong class="text-success"><?= formatCurrency($b['total_amount']) ?></strong>
-                                        </td>
-                                        <td>
-                                            <?php if ($b['booking_status'] === 'confirmed'): ?>
-                                                <span class="badge bg-success-subtle text-success border border-success">Confirmed</span>
-                                            <?php elseif ($b['booking_status'] === 'cancelled'): ?>
-                                                <span class="badge bg-danger-subtle text-danger border border-danger">Cancelled</span>
-                                            <?php else: ?>
-                                                <span class="badge bg-warning-subtle text-warning border border-warning">Pending</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td class="text-end">
-                                            <div class="d-inline-flex gap-1">
-                                                <a href="<?= BASE_URL ?>/ticket.php?ref=<?= urlencode($b['booking_ref']) ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill" title="View & Print Ticket">
-                                                    <i class="bi bi-printer"></i>
-                                                </a>
-                                                <?php if ($b['booking_status'] === 'confirmed' && $isUpcoming): ?>
-                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#cancelModal<?= $b['id'] ?>" title="Cancel Booking">
-                                                        <i class="bi bi-x-circle"></i>
-                                                    </button>
-                                                <?php endif; ?>
-                                            </div>
-
-                                            <!-- Cancel Modal -->
-                                            <?php if ($b['booking_status'] === 'confirmed' && $isUpcoming): ?>
-                                                <div class="modal fade" id="cancelModal<?= $b['id'] ?>" tabindex="-1">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content rounded-4 border-0">
-                                                            <form method="POST">
-                                                                <input type="hidden" name="action" value="cancel_booking">
-                                                                <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
-                                                                <div class="modal-header bg-danger text-white border-0">
-                                                                    <h6 class="modal-title fw-bold">Cancel Booking <?= $b['booking_ref'] ?></h6>
-                                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body text-start p-4">
-                                                                    <p>Are you sure you want to cancel your booking for <strong><?= $b['seats_count'] ?> seat(s)</strong> on <strong><?= formatDate($b['trip_date']) ?></strong>?</p>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-bold">Reason for Cancellation</label>
-                                                                        <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Change of plans" required></textarea>
-                                                                    </div>
-                                                                    <div class="alert alert-warning py-2 small mb-0">
-                                                                        Seats will be released back to the trip and confirmation SMS/WhatsApp will be sent.
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer border-0 p-3">
-                                                                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Keep Booking</button>
-                                                                    <button type="submit" class="btn btn-danger rounded-pill fw-bold">Confirm Cancellation</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <?php endif; ?>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
+        <!-- Bookings Grid Header -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h5 class="fw-extrabold text-dark mb-0">
+                <i class="bi bi-ticket-detailed me-2" style="color: #881337;"></i>Your Bookings &amp; Trip History
+            </h5>
+            <span class="badge bg-white text-dark border px-3 py-2 rounded-pill shadow-sm">
+                <?= count($bookings) ?> Total Record(s)
+            </span>
         </div>
+
+        <?php if (empty($bookings)): ?>
+            <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+                <i class="bi bi-ticket-perforated display-4 text-muted d-block mb-3"></i>
+                <h5>No bookings found for <?= htmlspecialchars($customer['phone']) ?></h5>
+                <p class="text-muted small">You haven't booked any bus trips yet.</p>
+                <div>
+                    <a href="<?= BASE_URL ?>/index.php" class="btn btn-devotional rounded-pill px-4">Book Your First Seat</a>
+                </div>
+            </div>
+        <?php else: ?>
+            <div class="row g-3 g-md-4">
+                <?php foreach ($bookings as $b):
+                    $isUpcoming = strtotime($b['trip_date']) >= strtotime(date('Y-m-d'));
+                ?>
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="my-booking-card">
+                            <!-- Card Header: Booking Ref & Status -->
+                            <div class="my-booking-card-head">
+                                <div>
+                                    <div class="font-monospace fw-bold" style="font-size: 0.92rem; letter-spacing: 0.4px;">
+                                        <?= htmlspecialchars($b['booking_ref']) ?>
+                                    </div>
+                                    <div class="text-white-50" style="font-size: 0.7rem;">
+                                        Booked: <?= date('d M Y, h:i A', strtotime($b['created_at'])) ?>
+                                    </div>
+                                </div>
+                                <div>
+                                    <?php if ($b['booking_status'] === 'confirmed'): ?>
+                                        <span class="badge bg-success text-white rounded-pill px-2 py-1">Confirmed</span>
+                                    <?php elseif ($b['booking_status'] === 'cancelled'): ?>
+                                        <span class="badge bg-danger text-white rounded-pill px-2 py-1">Cancelled</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-warning text-dark rounded-pill px-2 py-1">Pending</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <!-- Card Body: Bus, Route & 2x2 Grid Details -->
+                            <div class="p-3 d-flex flex-column gap-3 flex-grow-1">
+                                <!-- Bus & Route Box -->
+                                <div class="bg-white rounded-3 p-3 border" style="border-color: #f2d3de !important;">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <strong class="text-dark" style="font-size: 1rem;">
+                                            <i class="bi bi-bus-front-fill me-1" style="color: #881337;"></i>
+                                            <?= htmlspecialchars($b['bus_name']) ?>
+                                        </strong>
+                                        <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.7rem;">
+                                            <?= htmlspecialchars($b['registration_number']) ?>
+                                        </span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                        <strong>From:</strong> <?= htmlspecialchars($b['pickup_name']) ?>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        <i class="bi bi-bank2 me-1" style="color: #881337;"></i>
+                                        <strong>To:</strong> <?= htmlspecialchars($settings['destination_name']) ?>
+                                    </div>
+                                </div>
+
+                                <!-- 2x2 Details Grid -->
+                                <div class="my-booking-meta-grid">
+                                    <div class="my-booking-meta-box">
+                                        <div class="mb-label">Trip Date</div>
+                                        <div class="mb-val"><?= formatDate($b['trip_date'], 'D, d M Y') ?></div>
+                                    </div>
+                                    <div class="my-booking-meta-box">
+                                        <div class="mb-label">Departure</div>
+                                        <div class="mb-val" style="color: #881337;">
+                                            <i class="bi bi-clock me-1"></i><?= formatTime($b['departure_time']) ?>
+                                        </div>
+                                    </div>
+                                    <div class="my-booking-meta-box">
+                                        <div class="mb-label">Seats Booked</div>
+                                        <div class="mb-val"><?= (int)$b['seats_count'] ?> Seat(s)</div>
+                                    </div>
+                                    <div class="my-booking-meta-box">
+                                        <div class="mb-label">Total Paid</div>
+                                        <div class="mb-val text-success"><?= formatCurrency($b['total_amount']) ?></div>
+                                    </div>
+                                </div>
+
+                                <?php if (!empty($b['passenger_names'])): ?>
+                                    <div class="bg-white rounded-3 px-3 py-2 border small" style="border-color: #f2d3de !important;">
+                                        <span class="text-muted fw-semibold"><i class="bi bi-people-fill me-1" style="color: #881337;"></i>Devotees:</span>
+                                        <span class="text-dark fw-bold"><?= htmlspecialchars($b['passenger_names']) ?></span>
+                                    </div>
+                                <?php endif; ?>
+
+                                <!-- Card Actions -->
+                                <div class="mt-auto pt-2 d-flex gap-2">
+                                    <a href="<?= BASE_URL ?>/booking-success.php?ref=<?= urlencode($b['booking_ref']) ?>"
+                                       class="btn btn-devotional btn-sm rounded-pill px-3 flex-grow-1 fw-bold">
+                                        <i class="bi bi-qr-code me-1"></i> Pass &amp; QR
+                                    </a>
+                                    <a href="<?= BASE_URL ?>/ticket.php?ref=<?= urlencode($b['booking_ref']) ?>" target="_blank"
+                                       class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold" title="Print Ticket">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                    <?php if ($b['booking_status'] === 'confirmed' && $isUpcoming): ?>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                                                data-bs-toggle="modal" data-bs-target="#cancelModal<?= $b['id'] ?>" title="Cancel Booking">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cancel Modal -->
+                    <?php if ($b['booking_status'] === 'confirmed' && $isUpcoming): ?>
+                        <div class="modal fade" id="cancelModal<?= $b['id'] ?>" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content rounded-4 border-0">
+                                    <form method="POST">
+                                        <input type="hidden" name="action" value="cancel_booking">
+                                        <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
+                                        <div class="modal-header bg-danger text-white border-0">
+                                            <h6 class="modal-title fw-bold">Cancel Booking <?= htmlspecialchars($b['booking_ref']) ?></h6>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body text-start p-4">
+                                            <p>Are you sure you want to cancel your booking for <strong><?= $b['seats_count'] ?> seat(s)</strong> on <strong><?= formatDate($b['trip_date']) ?></strong>?</p>
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-bold">Reason for Cancellation</label>
+                                                <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Change of plans" required></textarea>
+                                            </div>
+                                            <div class="alert alert-warning py-2 small mb-0">
+                                                Seats will be released back to the trip and confirmation SMS/WhatsApp will be sent.
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer border-0 p-3">
+                                            <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Keep Booking</button>
+                                            <button type="submit" class="btn btn-danger rounded-pill fw-bold">Confirm Cancellation</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
 
     <?php endif; ?>
 </div>

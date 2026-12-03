@@ -109,7 +109,8 @@ $whereSql = implode(' AND ', $where);
 // Fetch Trips
 $tripStmt = $db->prepare("
     SELECT t.*, b.name as bus_name, b.registration_number,
-           (SELECT COUNT(*) FROM `bookings` bks WHERE bks.trip_id = t.id AND bks.booking_status = 'confirmed') as booking_count
+           (SELECT COUNT(*) FROM `bookings` bks WHERE bks.trip_id = t.id AND bks.booking_status = 'confirmed') as booking_count,
+           (SELECT GROUP_CONCAT(tpp.pickup_point_id) FROM `trip_pickup_points` tpp WHERE tpp.trip_id = t.id) as pickup_ids
     FROM `trips` t
     JOIN `buses` b ON t.bus_id = b.id
     WHERE {$whereSql}
@@ -371,6 +372,12 @@ function openEditTripModal(trip) {
     document.getElementById('tripStatusSelect').value = trip.status;
     document.getElementById('tripSubmitBtn').textContent = 'Update Trip';
 
+    // Restore saved pickup point checkboxes for this trip
+    const savedIds = trip.pickup_ids ? String(trip.pickup_ids).split(',').map(id => id.trim()) : [];
+    document.querySelectorAll('.pickup-check').forEach(cb => {
+        cb.checked = savedIds.includes(String(cb.value));
+    });
+
     const modal = new bootstrap.Modal(document.getElementById('tripModal'));
     modal.show();
 }
@@ -381,6 +388,7 @@ document.querySelector('[data-bs-target="#tripModal"]')?.addEventListener('click
     document.getElementById('tripFormAction').value = 'create';
     document.getElementById('tripFormId').value = '';
     document.getElementById('tripForm').reset();
+    document.querySelectorAll('.pickup-check').forEach(cb => { cb.checked = true; });
     document.getElementById('tripSubmitBtn').textContent = 'Schedule Trip';
 });
 </script>

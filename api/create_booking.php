@@ -55,13 +55,23 @@ try {
         jsonResponse(false, "Only {$availableSeats} seats are available for this trip. Please reduce seat quantity.");
     }
 
-    // Check Pickup Point
+    // Check Pickup Point (and verify it belongs to this trip if trip has mapped pickups)
     $stmtPickup = $db->prepare("SELECT * FROM `pickup_points` WHERE id = ? AND is_active = 1");
     $stmtPickup->execute([$pickupPointId]);
     $pickup = $stmtPickup->fetch();
 
     if (!$pickup) {
         jsonResponse(false, 'Selected pickup point is invalid or inactive');
+    }
+
+    $mappedCountStmt = $db->prepare("SELECT COUNT(*) FROM `trip_pickup_points` WHERE trip_id = ?");
+    $mappedCountStmt->execute([$tripId]);
+    if ((int)$mappedCountStmt->fetchColumn() > 0) {
+        $chkTripPickup = $db->prepare("SELECT 1 FROM `trip_pickup_points` WHERE trip_id = ? AND pickup_point_id = ? LIMIT 1");
+        $chkTripPickup->execute([$tripId, $pickupPointId]);
+        if (!$chkTripPickup->fetchColumn()) {
+            jsonResponse(false, 'Selected pickup point is not scheduled for this bus trip');
+        }
     }
 
     // Find or create customer

@@ -37,19 +37,48 @@ if ($remainingSeats <= 0) {
     die("Sorry, this trip is completely full.");
 }
 
-// Fetch available pickup points for this trip
+// Fetch pickup points scheduled specifically for this trip
 $pickupStmt = $db->prepare("
     SELECT p.*, tpp.pickup_time
-    FROM `pickup_points` p
-    LEFT JOIN `trip_pickup_points` tpp ON tpp.pickup_point_id = p.id AND tpp.trip_id = ?
-    WHERE p.is_active = 1
-    ORDER BY p.display_order ASC
+    FROM `trip_pickup_points` tpp
+    JOIN `pickup_points` p ON tpp.pickup_point_id = p.id
+    WHERE tpp.trip_id = ? AND p.is_active = 1
+    ORDER BY p.display_order ASC, p.id ASC
 ");
 $pickupStmt->execute([$tripId]);
 $pickupPoints = $pickupStmt->fetchAll();
 
+// Fallback only if the trip has zero mapped pickup points at all
+if (empty($pickupPoints)) {
+    $pickupPoints = $db->query("
+        SELECT p.*, NULL as pickup_time
+        FROM `pickup_points` p
+        WHERE p.is_active = 1
+        ORDER BY p.display_order ASC, p.id ASC
+    ")->fetchAll();
+}
+
 $busImg = !empty($trip['image_url']) ? $trip['image_url'] : 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80';
 $maxPickableSeats = min(10, $remainingSeats);
+$initialSeats = max(1, min($maxPickableSeats, (int)($_GET['seats'] ?? 1)));
+
+// Auto-select pickup point if only 1 stop is scheduled for this trip, or if passed in query param
+$requestedPickupId = (int)($_GET['pickup_id'] ?? 0);
+$selectedPickupId = 0;
+$selectedPickupName = 'Select boarding stop';
+
+if (count($pickupPoints) === 1) {
+    $selectedPickupId = (int)$pickupPoints[0]['id'];
+    $selectedPickupName = $pickupPoints[0]['name'];
+} elseif ($requestedPickupId > 0) {
+    foreach ($pickupPoints as $pt) {
+        if ((int)$pt['id'] === $requestedPickupId) {
+            $selectedPickupId = (int)$pt['id'];
+            $selectedPickupName = $pt['name'];
+            break;
+        }
+    }
+}
 
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -98,12 +127,12 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="card-body p-4">
                         <div class="bms-seat-picker" id="seatPickerContainer">
                             <?php for ($s = 1; $s <= $maxPickableSeats; $s++): ?>
-                                <button type="button" class="bms-seat-num-btn <?= ($s === 1) ? 'active' : '' ?>" data-seats="<?= $s ?>">
+                                <button type="button" class="bms-seat-num-btn <?= ($s === $initialSeats) ? 'active' : '' ?>" data-seats="<?= $s ?>">
                                     <?= $s ?>
                                 </button>
                             <?php endfor; ?>
                         </div>
-                        <input type="hidden" id="selectedSeatsCount" name="seats_count" value="1">
+                        <input type="hidden" id="selectedSeatsCount" name="seats_count" value="<?= $initialSeats ?>">
                         <div class="form-text small">
                             <i class="bi bi-info-circle me-1"></i> You can book up to <?= $maxPickableSeats ?> seats at a time.
                         </div>
@@ -121,15 +150,22 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="card-body p-4">
                         <label class="form-label small fw-bold">Select Boarding Stop <span class="text-danger">*</span></label>
                         <select class="form-select form-select-lg" id="pickupPointSelect" name="pickup_point_id" required>
-                            <option value="">-- Choose nearest pickup stop --</option>
+                            <?php if (count($pickupPoints) !== 1): ?>
+                                <option value="">-- Choose nearest pickup stop --</option>
+                            <?php endif; ?>
                             <?php foreach ($pickupPoints as $p): ?>
-                                <option value="<?= $p['id'] ?>" data-name="<?= htmlspecialchars($p['name']) ?>">
+                                <option value="<?= $p['id'] ?>" data-name="<?= htmlspecialchars($p['name']) ?>" <?= ($selectedPickupId === (int)$p['id']) ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($p['name']) ?> 
                                     <?= !empty($p['landmark']) ? '('.htmlspecialchars($p['landmark']).')' : '' ?>
                                     <?= !empty($p['pickup_time']) ? '— Departs: '.formatTime($p['pickup_time']) : '' ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                        <?php if (count($pickupPoints) === 1): ?>
+                            <div class="small text-success fw-semibold mt-2">
+                                <i class="bi bi-check-circle-fill me-1"></i> Single scheduled boarding stop auto-selected for this trip.
+                            </div>
+                        <?php endif; ?>
                         <div class="form-text small mt-2">
                             <i class="bi bi-bus-front me-1 text-danger"></i> Bus departs to <?= htmlspecialchars($settings['destination_name']) ?> after collecting passengers at each stop.
                         </div>
@@ -242,7 +278,7 @@ require_once __DIR__ . '/includes/header.php';
                     <!-- Route Visual -->
                     <div class="p-3 bg-light rounded-3 mb-3 border">
                         <div class="small text-muted d-block">Boarding Stop:</div>
-                        <strong class="text-navy d-block" id="summaryPickupText">Select boarding stop</strong>
+                        <strong class="text-navy d-block" id="summaryPickupText"><?= htmlspecialchars($selectedPickupName) ?></strong>
                         <div class="border-start border-2 border-danger ms-2 ps-3 my-2 py-1 small text-muted">
                             <i class="bi bi-arrow-down text-danger"></i> Direct Pilgrimage Express
                         </div>
@@ -266,7 +302,7 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                         <div class="d-flex justify-content-between small">
                             <span class="text-muted">Devotees / Seats:</span>
-                            <span class="badge bg-dark fs-6" id="summarySeatsCountBadge">1 Seat</span>
+                            <span class="badge bg-dark fs-6" id="summarySeatsCountBadge"><?= $initialSeats ?> Devotee(s)</span>
                         </div>
                         <div class="d-flex justify-content-between small">
                             <span class="text-muted">Rate Per Seat:</span>
@@ -278,7 +314,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="price-summary-box text-center p-3 mb-3" style="background: #fff7ed; border-color: #fed7aa;">
                         <span class="text-muted small text-uppercase fw-bold d-block">Total Booking Fare</span>
                         <div class="display-6 fw-extrabold text-danger my-1" id="summaryTotalFareText">
-                            <?= formatCurrency($trip['rate_per_seat']) ?>
+                            <?= formatCurrency($trip['rate_per_seat'] * $initialSeats) ?>
                         </div>
                         <span class="badge bg-success-subtle text-success small">Tolls & Temple Transit Taxes Included</span>
                     </div>
@@ -405,15 +441,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const tripId = parseInt(document.getElementById('bmsTripId').value);
     const ratePerSeat = parseFloat(document.getElementById('bmsRatePerSeat').value);
     const availableSeats = parseInt(document.getElementById('bmsAvailableSeats').value);
-    let selectedSeats = 1;
+    const selectedSeatsInput = document.getElementById('selectedSeatsCount');
+    let selectedSeats = parseInt(selectedSeatsInput?.value || '1', 10) || 1;
 
     const seatButtons = document.querySelectorAll('.bms-seat-num-btn');
-    const selectedSeatsInput = document.getElementById('selectedSeatsCount');
     const travellersContainer = document.getElementById('travellersContainer');
     const pickupSelect = document.getElementById('pickupPointSelect');
     const summaryPickupText = document.getElementById('summaryPickupText');
     const summarySeatsCountBadge = document.getElementById('summarySeatsCountBadge');
     const summaryTotalFareText = document.getElementById('summaryTotalFareText');
+
+    // Initialize devotee rows & pickup summary on load
+    if (selectedSeats > 1) {
+        updateDevoteeInputs(selectedSeats);
+    }
+    if (pickupSelect && pickupSelect.value) {
+        const selectedOpt = pickupSelect.options[pickupSelect.selectedIndex];
+        if (selectedOpt?.dataset.name && summaryPickupText) {
+            summaryPickupText.textContent = selectedOpt.dataset.name;
+        }
+    }
+    updateSummary();
 
     // Seat Picker Click
     seatButtons.forEach(btn => {

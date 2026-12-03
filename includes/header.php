@@ -22,6 +22,13 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= APP_NAME ?> - Sacred Temple Pilgrimage Yatra</title>
+    <!-- PWA Manifest & Mobile App Metadata -->
+    <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
+    <meta name="theme-color" content="#881337">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="<?= htmlspecialchars(APP_NAME) ?>">
+    <link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/images/pwa-icon-192.png">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,6 +177,12 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
                 <a class="nav-link text-dark fw-bold fs-5 py-2" href="#" data-bs-toggle="modal" data-bs-target="#aboutYatraModal" data-bs-dismiss="offcanvas">
                     <i class="bi bi-info-circle text-primary me-2"></i> About <?= htmlspecialchars(APP_NAME) ?>
                 </a>
+            </li>
+            <li class="nav-item" id="mkMobileInstallMenuItem">
+                <button type="button" id="mkInstallAppMenuBtn" class="nav-link text-dark fw-bold fs-5 py-2 w-100 text-start bg-transparent border-0 d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-download text-danger me-2"></i> Install App</span>
+                    <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.68rem;">App</span>
+                </button>
             </li>
         </ul>
 

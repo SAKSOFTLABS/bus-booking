@@ -264,10 +264,31 @@ if ($isHomePage):
     };
 </script>
 
+<!-- PWA Install App Fallback Instructions Modal -->
+<div class="modal fade" id="mkInstallGuideModal" tabindex="-1" aria-labelledby="mkInstallGuideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header text-white border-0" style="background: #881337;">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="<?= BASE_URL ?>/assets/images/pwa-icon-192.png" alt="<?= htmlspecialchars(APP_NAME) ?>" class="rounded-3" style="width: 32px; height: 32px;">
+                    <h5 class="modal-title fw-bold mb-0" id="mkInstallGuideModalLabel">Install <?= htmlspecialchars(APP_NAME) ?></h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="mkInstallGuideBody"></div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary rounded-pill px-4 fw-bold w-100" data-bs-dismiss="modal">Got It</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Bootstrap 5 JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Main App JS -->
 <script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(ROOT_PATH . '/assets/js/main.js') ?: time() ?>"></script>
+<!-- PWA Install Manager -->
+<script src="<?= BASE_URL ?>/assets/js/pwa-install.js?v=<?= @filemtime(ROOT_PATH . '/assets/js/pwa-install.js') ?: time() ?>"></script>
 <!-- Web Push Notification Manager -->
 <script src="<?= BASE_URL ?>/assets/js/web-push.js?v=<?= @filemtime(ROOT_PATH . '/assets/js/web-push.js') ?: time() ?>"></script>
 </body>

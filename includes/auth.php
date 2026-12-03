@@ -35,13 +35,20 @@ class AuthService {
         // Send via notification service
         NotificationService::notifyCustomerOTP($cleanPhone, $otp, $type);
 
-        return [
+        $settings = getSystemSettings();
+        $isSimulation = (($settings['notification_mode'] ?? 'simulation') !== 'api') || (php_sapi_name() === 'cli');
+
+        $response = [
             'success' => true,
             'message' => 'OTP sent successfully to ' . $cleanPhone,
-            'phone' => $cleanPhone,
-            // For convenience in testing/simulation mode, return otp in data
-            'debug_otp' => $otp
+            'phone' => $cleanPhone
         ];
+
+        if ($isSimulation) {
+            $response['debug_otp'] = $otp;
+        }
+
+        return $response;
     }
 
     public static function verifyCustomerOTP($phone, $otpCode, $name = '') {

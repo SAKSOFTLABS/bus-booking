@@ -230,6 +230,6 @@
 <!-- Bootstrap 5 JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Main App JS -->
-<script src="<?= BASE_URL ?>/assets/js/main.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(ROOT_PATH . '/assets/js/main.js') ?: time() ?>"></script>
 </body>
 </html>

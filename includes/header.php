@@ -31,7 +31,7 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <!-- Devotional Theme CSS -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(ROOT_PATH . '/assets/css/style.css') ?: time() ?>">
     <script>
         const BASE_URL = '<?= BASE_URL ?>';
         const CURRENCY_SYMBOL = '<?= htmlspecialchars(APP_CURRENCY_SYMBOL, ENT_QUOTES, 'UTF-8') ?>';

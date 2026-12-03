@@ -1104,7 +1104,8 @@ body {
     display: flex;
     gap: 8px;
     overflow-x: auto;
-    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
     scrollbar-width: none;
 }
 
@@ -1113,8 +1114,8 @@ body {
 }
 
 .bus-date-pill {
-    flex: 1 0 auto;
-    min-width: 64px;
+    flex: 0 0 auto;
+    min-width: 62px;
     padding: 7px 10px;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
@@ -1268,6 +1269,58 @@ body {
 @media (max-width: 768px) {
     body {
         padding-bottom: 65px;
+    }
+
+    .horizontal-bus-card {
+        padding: 10px;
+        border-radius: 20px;
+    }
+
+    .bus-img-col {
+        height: 195px;
+        border-radius: 14px;
+    }
+
+    .bus-img-badge-left,
+    .bus-img-badge-right {
+        top: 10px;
+        padding: 4px 10px;
+        font-size: 0.7rem;
+    }
+
+    .bus-img-badge-left {
+        left: 10px;
+    }
+
+    .bus-img-badge-right {
+        right: 10px;
+    }
+
+    .bus-info-col {
+        padding: 12px 4px 2px;
+    }
+
+    .bus-name-title {
+        font-size: 1.18rem;
+    }
+
+    .bus-rate-amount {
+        font-size: 1.45rem;
+    }
+
+    .bus-specs-row {
+        gap: 10px;
+        font-size: 0.78rem;
+    }
+
+    .bus-date-pill {
+        min-width: 58px;
+        padding: 6px 8px;
+    }
+
+    .btn-book-now-full {
+        padding: 12px 16px;
+        font-size: 0.96rem;
     }
 }
 

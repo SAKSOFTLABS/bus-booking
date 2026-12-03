@@ -39,6 +39,10 @@ CREATE TABLE `settings` (
   `darshan_morning_timing` varchar(255) DEFAULT '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)',
   `darshan_evening_timing` varchar(255) DEFAULT '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)',
   `darshan_notice` text DEFAULT NULL,
+  `vapid_public_key` varchar(255) DEFAULT NULL,
+  `vapid_private_key` varchar(255) DEFAULT NULL,
+  `vapid_subject` varchar(150) DEFAULT 'mailto:admin@bus.mykshethra.com',
+  `push_cron_token` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -400,5 +404,96 @@ CREATE TABLE `notification_logs` (
   KEY `recipient_phone` (`recipient_phone`),
   KEY `event_type` (`event_type`)
 ) ENGINE=InnoDB AUTO_INCREMENT=113 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `push_subscriptions`;
+CREATE TABLE `push_subscriptions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL,
+  `endpoint` varchar(512) NOT NULL,
+  `endpoint_hash` char(64) NOT NULL,
+  `p256dh_key` varchar(255) NOT NULL,
+  `auth_key` varchar(255) NOT NULL,
+  `device_info` varchar(255) DEFAULT NULL,
+  `browser_name` varchar(60) DEFAULT NULL,
+  `platform` varchar(60) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `subscribed_at` datetime NOT NULL,
+  `last_used_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_endpoint_hash` (`endpoint_hash`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_is_active` (`is_active`),
+  KEY `idx_browser_platform` (`browser_name`,`platform`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `push_notifications`;
+CREATE TABLE `push_notifications` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(160) NOT NULL,
+  `message` text NOT NULL,
+  `image_url` varchar(512) DEFAULT NULL,
+  `icon_url` varchar(512) DEFAULT NULL,
+  `target_url` varchar(512) DEFAULT NULL,
+  `audience_type` enum('all','registered','guest','selected') NOT NULL DEFAULT 'all',
+  `selected_user_ids` text DEFAULT NULL,
+  `send_mode` enum('immediate','scheduled','test') NOT NULL DEFAULT 'immediate',
+  `status` enum('pending','processing','sent','partial','failed','cancelled') NOT NULL DEFAULT 'pending',
+  `scheduled_at` datetime DEFAULT NULL,
+  `sent_at` datetime DEFAULT NULL,
+  `total_targeted` int(11) NOT NULL DEFAULT 0,
+  `accepted_count` int(11) NOT NULL DEFAULT 0,
+  `failed_count` int(11) NOT NULL DEFAULT 0,
+  `delivery_confirmed_count` int(11) NOT NULL DEFAULT 0,
+  `click_count` int(11) NOT NULL DEFAULT 0,
+  `idempotency_key` varchar(64) DEFAULT NULL,
+  `error_summary` text DEFAULT NULL,
+  `created_by_admin_id` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_idempotency_key` (`idempotency_key`),
+  KEY `idx_status_scheduled` (`status`,`scheduled_at`),
+  KEY `idx_audience_type` (`audience_type`),
+  KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `push_notification_deliveries`;
+CREATE TABLE `push_notification_deliveries` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `notification_id` int(11) NOT NULL,
+  `subscription_id` int(11) NOT NULL,
+  `status` enum('accepted','failed','expired') NOT NULL,
+  `http_status` int(11) DEFAULT NULL,
+  `error_message` varchar(255) DEFAULT NULL,
+  `clicked_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_notif_sub` (`notification_id`,`subscription_id`),
+  KEY `idx_notification_id` (`notification_id`),
+  KEY `idx_subscription_id` (`subscription_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `push_templates`;
+CREATE TABLE `push_templates` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `slug` varchar(60) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `title` varchar(160) NOT NULL,
+  `message` text NOT NULL,
+  `target_url` varchar(512) DEFAULT NULL,
+  `icon_url` varchar(512) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `push_templates` (`slug`, `name`, `title`, `message`, `target_url`, `is_active`) VALUES
+('new_temple_trip', 'New Temple Trip Available', 'New Temple Trip Available!', 'A new temple pilgrimage trip is now available. Book your seats today.', 'index.php#available-buses', 1),
+('booking_confirmation', 'Booking Confirmation', 'Booking Confirmed!', 'Your temple journey booking has been successfully confirmed.', 'my-bookings.php', 1),
+('upcoming_reminder', 'Upcoming Journey Reminder', 'Your Temple Journey is Coming!', 'Get ready for your upcoming temple pilgrimage.', 'my-bookings.php', 1),
+('important_announcement', 'Important Announcement', 'My Kshethra Yathra Update', 'We have an important update for our devotees.', 'index.php', 1);
 
 SET FOREIGN_KEY_CHECKS=1;

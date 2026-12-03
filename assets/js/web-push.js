@@ -1,0 +1,354 @@
+/**
+ * My Kshethra Yathra - Web Push Notification Client Manager
+ * Handles first-visit permission prompt, explicit user opt-in, SW subscription,
+ * account linking, and Notification Center preferences.
+ */
+(function () {
+    'use strict';
+
+    const cfg = window.MK_PUSH_CONFIG || {};
+    const baseUrl = (typeof BASE_URL !== 'undefined' ? BASE_URL : (cfg.baseUrl || '')).replace(/\/$/, '');
+    const STORAGE_DECISION_KEY = 'mk_push_decision';
+    const STORAGE_SYNCED_UID_KEY = 'mk_push_synced_uid';
+
+    let cachedPublicKey = null;
+    let swRegistration = null;
+
+    function isWebPushSupported() {
+        return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+    }
+
+    function isIosDevice() {
+        const ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandalonePwa() {
+        return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+    }
+
+    async function fetchPublicKey() {
+        if (cachedPublicKey) {
+            return cachedPublicKey;
+        }
+        const res = await fetch(baseUrl + '/api/push/public_key.php', { cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Unable to load push configuration.');
+        }
+        const json = await res.json();
+        if (!json.success || !json.data || !json.data.is_configured || !json.data.vapid_public_key) {
+            throw new Error('Web push notifications are not configured on the server.');
+        }
+        cachedPublicKey = json.data.vapid_public_key;
+        return cachedPublicKey;
+    }
+
+    async function getOrRegisterServiceWorker() {
+        if (swRegistration) {
+            return swRegistration;
+        }
+        const scope = baseUrl ? (baseUrl + '/') : '/';
+        const reg = await navigator.serviceWorker.register(baseUrl + '/service-worker.js', { scope: scope });
+        swRegistration = await navigator.serviceWorker.ready;
+        return swRegistration;
+    }
+
+    async function sendSubscriptionToBackend(subscription) {
+        const res = await fetch(baseUrl + '/api/push/subscribe.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: subscription.toJSON() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Could not save notification subscription.');
+        }
+        if (cfg.customerId) {
+            localStorage.setItem(STORAGE_SYNCED_UID_KEY, String(cfg.customerId));
+        }
+        return data;
+    }
+
+    async function subscribeBrowserToPush() {
+        const publicKey = await fetchPublicKey();
+        const reg = await getOrRegisterServiceWorker();
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+            sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(publicKey)
+            });
+        }
+        await sendSubscriptionToBackend(sub);
+        return sub;
+    }
+
+    async function unsubscribeBrowserFromPush() {
+        if (!isWebPushSupported()) return;
+        const reg = await getOrRegisterServiceWorker();
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+            const endpoint = sub.endpoint;
+            await sub.unsubscribe();
+            await fetch(baseUrl + '/api/push/unsubscribe.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ endpoint: endpoint })
+            }).catch(() => {});
+        }
+        localStorage.setItem(STORAGE_DECISION_KEY, 'unsubscribed');
+        localStorage.removeItem(STORAGE_SYNCED_UID_KEY);
+    }
+
+    function setPopupMessage(type, text) {
+        const feedbackEl = document.getElementById('mkPushFeedback');
+        if (!feedbackEl) return;
+        feedbackEl.className = 'mk-push-feedback mt-3 alert mb-0 py-2 px-3 small ' +
+            (type === 'success' ? 'alert-success' : (type === 'warning' ? 'alert-warning' : 'alert-danger'));
+        feedbackEl.innerHTML = text;
+        feedbackEl.classList.remove('d-none');
+    }
+
+    function hidePermissionPopup(decision) {
+        const popupEl = document.getElementById('mkPushPromptPopup');
+        if (!popupEl) return;
+        popupEl.classList.remove('show');
+        setTimeout(() => {
+            popupEl.classList.add('d-none');
+        }, 260);
+        if (decision) {
+            localStorage.setItem(STORAGE_DECISION_KEY, decision);
+        }
+    }
+
+    function showPermissionPopup() {
+        const popupEl = document.getElementById('mkPushPromptPopup');
+        if (!popupEl) return;
+        popupEl.classList.remove('d-none');
+        requestAnimationFrame(() => {
+            popupEl.classList.add('show');
+        });
+    }
+
+    async function handleEnableClick(triggerBtn, source) {
+        if (!isWebPushSupported()) {
+            return;
+        }
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.dataset.origHtml = triggerBtn.innerHTML;
+            triggerBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enabling...';
+        }
+
+        try {
+            // Native permission request ONLY triggered explicitly from user click
+            const permission = await Notification.requestPermission();
+
+            if (permission === 'granted') {
+                await subscribeBrowserToPush();
+                localStorage.setItem(STORAGE_DECISION_KEY, 'granted');
+
+                if (source === 'popup') {
+                    setPopupMessage('success', '<i class="bi bi-check-circle-fill me-1"></i> Notifications enabled! You will receive temple trip &amp; yatra updates.');
+                    const actions = document.getElementById('mkPushPopupActions');
+                    if (actions) actions.classList.add('d-none');
+                    setTimeout(() => hidePermissionPopup('granted'), 2100);
+                }
+                await refreshNotificationCenterStatus();
+            } else if (permission === 'denied') {
+                localStorage.setItem(STORAGE_DECISION_KEY, 'denied');
+                const deniedHint = '<i class="bi bi-shield-exclamation me-1"></i> Notifications are blocked in your browser. To enable later, open <strong>Browser Site Settings</strong> (lock/info icon in address bar) &rarr; allow <strong>Notifications</strong>.';
+                if (source === 'popup') {
+                    setPopupMessage('warning', deniedHint);
+                    const enableBtn = document.getElementById('mkPushEnableBtn');
+                    if (enableBtn) enableBtn.classList.add('d-none');
+                    const laterBtn = document.getElementById('mkPushLaterBtn');
+                    if (laterBtn) laterBtn.textContent = 'Close';
+                }
+                await refreshNotificationCenterStatus();
+            } else {
+                // User dismissed native dialog without deciding
+                if (source === 'popup') {
+                    hidePermissionPopup('dismissed');
+                }
+                await refreshNotificationCenterStatus();
+            }
+        } catch (err) {
+            if (source === 'popup') {
+                setPopupMessage('danger', '<i class="bi bi-exclamation-circle me-1"></i> ' + (err.message || 'Unable to enable notifications right now.'));
+                if (triggerBtn) {
+                    triggerBtn.disabled = false;
+                    triggerBtn.innerHTML = triggerBtn.dataset.origHtml || 'Enable Notifications';
+                }
+            }
+        }
+    }
+
+    async function refreshNotificationCenterStatus() {
+        const panel = document.getElementById('mkPushCenterStatusCard');
+        if (!panel) return;
+
+        if (!isWebPushSupported()) {
+            if (isIosDevice() && !isStandalonePwa()) {
+                panel.innerHTML = `
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-phone text-warning fs-5 mt-1"></i>
+                        <div>
+                            <div class="fw-bold text-dark small">iPhone / iPad Safari Notice</div>
+                            <div class="text-muted small">To receive Web Push alerts on iOS (16.4+), tap <strong>Share &rarr; Add to Home Screen</strong> first, then open the app and enable notifications.</div>
+                        </div>
+                    </div>`;
+            } else {
+                panel.innerHTML = `
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-info-circle text-secondary fs-5 mt-1"></i>
+                        <div>
+                            <div class="fw-bold text-dark small">Browser Alerts Unavailable</div>
+                            <div class="text-muted small">Your current browser does not support background Web Push notifications. You will still receive SMS &amp; WhatsApp updates for bookings.</div>
+                        </div>
+                    </div>`;
+            }
+            return;
+        }
+
+        const perm = Notification.permission;
+        if (perm === 'denied') {
+            panel.innerHTML = `
+                <div class="d-flex align-items-start gap-2">
+                    <i class="bi bi-bell-slash-fill text-danger fs-5 mt-1"></i>
+                    <div>
+                        <div class="fw-bold text-dark small">Browser Notifications Blocked</div>
+                        <div class="text-muted small mb-0">You previously blocked alerts. To re-enable anytime, click the lock/settings icon in your browser's address bar and set <strong>Notifications</strong> to <strong>Allow</strong>.</div>
+                    </div>
+                </div>`;
+            return;
+        }
+
+        let sub = null;
+        try {
+            const reg = await getOrRegisterServiceWorker();
+            sub = await reg.pushManager.getSubscription();
+        } catch (e) {
+            sub = null;
+        }
+
+        if (perm === 'granted' && sub) {
+            panel.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle me-1"></i>Subscribed</span>
+                        <span class="small fw-semibold text-dark">Instant Yatra Alerts Active</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="mkPushCenterDisableBtn">Pause Alerts</button>
+                </div>`;
+            const disableBtn = document.getElementById('mkPushCenterDisableBtn');
+            if (disableBtn) {
+                disableBtn.addEventListener('click', async () => {
+                    disableBtn.disabled = true;
+                    disableBtn.textContent = 'Updating...';
+                    await unsubscribeBrowserFromPush();
+                    await refreshNotificationCenterStatus();
+                });
+            }
+        } else {
+            panel.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <div>
+                        <div class="fw-bold text-dark small">Trip &amp; Departure Alerts</div>
+                        <div class="text-muted small">Receive instant updates even when closed.</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" id="mkPushCenterEnableBtn">
+                        <i class="bi bi-bell-fill me-1"></i>Enable
+                    </button>
+                </div>`;
+            const enableBtn = document.getElementById('mkPushCenterEnableBtn');
+            if (enableBtn) {
+                enableBtn.addEventListener('click', () => handleEnableClick(enableBtn, 'center'));
+            }
+        }
+    }
+
+    async function initWebPush() {
+        await refreshNotificationCenterStatus();
+
+        if (!isWebPushSupported()) {
+            return;
+        }
+
+        // Silent user_id sync if permission already granted and subscription exists
+        if (Notification.permission === 'granted') {
+            try {
+                const reg = await getOrRegisterServiceWorker();
+                const sub = await reg.pushManager.getSubscription();
+                const syncedUid = localStorage.getItem(STORAGE_SYNCED_UID_KEY);
+                const curUid = cfg.customerId ? String(cfg.customerId) : '';
+                if (sub && curUid && syncedUid !== curUid) {
+                    await sendSubscriptionToBackend(sub);
+                }
+            } catch (e) {
+                // Silent non-blocking sync
+            }
+            return;
+        }
+
+        // First-visit popup only on landing page when permission is 'default' and user has not decided yet
+        if (!cfg.isHomePage || Notification.permission !== 'default') {
+            return;
+        }
+        if (localStorage.getItem(STORAGE_DECISION_KEY)) {
+            return;
+        }
+
+        try {
+            // Ensure VAPID is configured on backend and verify not already subscribed
+            await fetchPublicKey();
+            const existingReg = await navigator.serviceWorker.getRegistration(baseUrl ? (baseUrl + '/') : '/');
+            if (existingReg) {
+                const existingSub = await existingReg.pushManager.getSubscription();
+                if (existingSub) {
+                    localStorage.setItem(STORAGE_DECISION_KEY, 'granted');
+                    return;
+                }
+            }
+        } catch (e) {
+            return; // Backend push not configured or HTTPS unavailable
+        }
+
+        const enableBtn = document.getElementById('mkPushEnableBtn');
+        const laterBtn = document.getElementById('mkPushLaterBtn');
+        const closeBtn = document.getElementById('mkPushCloseBtn');
+
+        if (enableBtn) {
+            enableBtn.addEventListener('click', () => handleEnableClick(enableBtn, 'popup'));
+        }
+        if (laterBtn) {
+            laterBtn.addEventListener('click', () => hidePermissionPopup('dismissed'));
+        }
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => hidePermissionPopup('dismissed'));
+        }
+
+        setTimeout(() => {
+            if (Notification.permission === 'default' && !localStorage.getItem(STORAGE_DECISION_KEY)) {
+                showPermissionPopup();
+            }
+        }, 1800);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initWebPush);
+    } else {
+        initWebPush();
+    }
+})();

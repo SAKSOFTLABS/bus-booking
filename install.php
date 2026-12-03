@@ -44,6 +44,10 @@ function installDatabase($forceReset = false) {
             `darshan_morning_timing` VARCHAR(255) NULL DEFAULT '03:30 AM to 12:00 PM (Usha Pooja, Nirmalya Darshan)',
             `darshan_evening_timing` VARCHAR(255) NULL DEFAULT '05:00 PM to 08:30 PM (Deeparadhana & Athazha Pooja)',
             `darshan_notice` TEXT NULL,
+            `vapid_public_key` VARCHAR(255) NULL,
+            `vapid_private_key` VARCHAR(255) NULL,
+            `vapid_subject` VARCHAR(150) NULL DEFAULT 'mailto:admin@bus.mykshethra.com',
+            `push_cron_token` VARCHAR(100) NULL,
             `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
 
@@ -201,6 +205,84 @@ function installDatabase($forceReset = false) {
             `display_order` INT NOT NULL DEFAULT 0,
             `is_active` TINYINT(1) NOT NULL DEFAULT 1,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+
+        // Web Push Subscriptions table
+        "CREATE TABLE IF NOT EXISTS `push_subscriptions` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `user_id` INT NULL,
+            `endpoint` VARCHAR(512) NOT NULL,
+            `endpoint_hash` CHAR(64) NOT NULL UNIQUE,
+            `p256dh_key` VARCHAR(255) NOT NULL,
+            `auth_key` VARCHAR(255) NOT NULL,
+            `device_info` VARCHAR(255) NULL,
+            `browser_name` VARCHAR(60) NULL,
+            `platform` VARCHAR(60) NULL,
+            `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+            `subscribed_at` DATETIME NOT NULL,
+            `last_used_at` DATETIME NULL,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            INDEX (`user_id`),
+            INDEX (`is_active`),
+            INDEX (`browser_name`, `platform`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+
+        // Web Push Notifications & Scheduled Campaigns table
+        "CREATE TABLE IF NOT EXISTS `push_notifications` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `title` VARCHAR(160) NOT NULL,
+            `message` TEXT NOT NULL,
+            `image_url` VARCHAR(512) NULL,
+            `icon_url` VARCHAR(512) NULL,
+            `target_url` VARCHAR(512) NULL,
+            `audience_type` ENUM('all', 'registered', 'guest', 'selected') NOT NULL DEFAULT 'all',
+            `selected_user_ids` TEXT NULL,
+            `send_mode` ENUM('immediate', 'scheduled', 'test') NOT NULL DEFAULT 'immediate',
+            `status` ENUM('pending', 'processing', 'sent', 'partial', 'failed', 'cancelled') NOT NULL DEFAULT 'pending',
+            `scheduled_at` DATETIME NULL,
+            `sent_at` DATETIME NULL,
+            `total_targeted` INT NOT NULL DEFAULT 0,
+            `accepted_count` INT NOT NULL DEFAULT 0,
+            `failed_count` INT NOT NULL DEFAULT 0,
+            `delivery_confirmed_count` INT NOT NULL DEFAULT 0,
+            `click_count` INT NOT NULL DEFAULT 0,
+            `idempotency_key` VARCHAR(64) NULL UNIQUE,
+            `error_summary` TEXT NULL,
+            `created_by_admin_id` INT NULL,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            INDEX (`status`, `scheduled_at`),
+            INDEX (`audience_type`),
+            INDEX (`created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+
+        // Web Push Per-Subscription Delivery Log table
+        "CREATE TABLE IF NOT EXISTS `push_notification_deliveries` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `notification_id` INT NOT NULL,
+            `subscription_id` INT NOT NULL,
+            `status` ENUM('accepted', 'failed', 'expired') NOT NULL,
+            `http_status` INT NULL,
+            `error_message` VARCHAR(255) NULL,
+            `clicked_at` DATETIME NULL,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY `uniq_notif_sub` (`notification_id`, `subscription_id`),
+            INDEX (`notification_id`),
+            INDEX (`subscription_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+
+        // Reusable Push Notification Templates table
+        "CREATE TABLE IF NOT EXISTS `push_templates` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `slug` VARCHAR(60) NOT NULL UNIQUE,
+            `name` VARCHAR(100) NOT NULL,
+            `title` VARCHAR(160) NOT NULL,
+            `message` TEXT NOT NULL,
+            `target_url` VARCHAR(512) NULL,
+            `icon_url` VARCHAR(512) NULL,
+            `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;"
     ];
 

@@ -94,3 +94,55 @@ function getTripSeatAvailability($tripId) {
     if (!$trip) return 0;
     return max(0, $trip['total_capacity'] - $trip['booked_seats']);
 }
+
+// CSRF Token Helpers
+function getCsrfToken() {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function verifyCsrfToken($token) {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    if (empty($_SESSION['csrf_token']) || !is_string($token) || $token === '') {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+// Validate a safe destination URL (same-origin relative path or http/https URL)
+function sanitizeTargetUrl($url, $fallback = '') {
+    $url = trim((string)$url);
+    if ($url === '') {
+        return $fallback;
+    }
+    if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+        return $url;
+    }
+    if (str_starts_with($url, '#')) {
+        return $url;
+    }
+    $parsed = @parse_url($url);
+    if ($parsed === false || empty($parsed['scheme'])) {
+        // Relative path like book.php or bus-details.php?id=1
+        if (preg_match('/^[a-zA-Z0-9_\-\/\.\?\=\&\#\%]+$/', $url)) {
+            return $url;
+        }
+        return $fallback;
+    }
+    $scheme = strtolower($parsed['scheme']);
+    if (!in_array($scheme, ['http', 'https'], true) || empty($parsed['host'])) {
+        return $fallback;
+    }
+    $siteHost = strtolower((string)parse_url(BASE_URL, PHP_URL_HOST));
+    if ($siteHost !== '' && strtolower($parsed['host']) !== $siteHost) {
+        return $fallback;
+    }
+    return $url;
+}

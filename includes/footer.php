@@ -204,6 +204,7 @@
             </div>
             <div class="modal-body p-4">
                 <div class="d-flex flex-column gap-3">
+                    <div id="mkPushCenterStatusCard" class="p-3 rounded-3 border bg-white shadow-sm"></div>
                     <div class="p-3 rounded-3 bg-light border-start border-4 border-warning">
                         <div class="d-flex justify-content-between small text-muted mb-1">
                             <strong>Darshan Special Notice</strong>
@@ -227,9 +228,51 @@
     </div>
 </div>
 
+<?php
+$isHomePage = (basename($_SERVER['PHP_SELF'] ?? '') === 'index.php');
+$pushCustomer = isset($customer) ? $customer : (class_exists('AuthService') ? AuthService::getCustomer() : null);
+if ($isHomePage):
+?>
+<!-- Custom First-Visit Web Push Permission Popup -->
+<div id="mkPushPromptPopup" class="mk-push-popup d-none" role="dialog" aria-labelledby="mkPushPopupHeading" aria-modal="false">
+    <button type="button" id="mkPushCloseBtn" class="mk-push-close-btn" aria-label="Close notification prompt">
+        <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="d-flex align-items-start gap-3">
+        <div class="mk-push-bell-wrap flex-shrink-0">
+            <i class="bi bi-bell-fill mk-push-bell-icon"></i>
+            <span class="mk-push-bell-pulse"></span>
+        </div>
+        <div class="flex-grow-1 pe-2">
+            <h6 id="mkPushPopupHeading" class="mk-push-heading mb-1">Stay Updated with My Kshethra Yathra</h6>
+            <p class="mk-push-desc mb-3">Get instant updates about temple trips, new departures, booking confirmations and important announcements.</p>
+            <div id="mkPushPopupActions" class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" id="mkPushEnableBtn" class="btn mk-push-enable-btn">
+                    <i class="bi bi-bell-fill me-1"></i> Enable Notifications
+                </button>
+                <button type="button" id="mkPushLaterBtn" class="btn btn-link text-muted text-decoration-none btn-sm fw-semibold px-2">
+                    Maybe Later
+                </button>
+            </div>
+            <div id="mkPushFeedback" class="mk-push-feedback d-none"></div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<script>
+    window.MK_PUSH_CONFIG = {
+        baseUrl: <?= json_encode(BASE_URL) ?>,
+        isHomePage: <?= $isHomePage ? 'true' : 'false' ?>,
+        customerId: <?= $pushCustomer ? (int)$pushCustomer['id'] : 'null' ?>
+    };
+</script>
+
 <!-- Bootstrap 5 JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Main App JS -->
 <script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(ROOT_PATH . '/assets/js/main.js') ?: time() ?>"></script>
+<!-- Web Push Notification Manager -->
+<script src="<?= BASE_URL ?>/assets/js/web-push.js?v=<?= @filemtime(ROOT_PATH . '/assets/js/web-push.js') ?: time() ?>"></script>
 </body>
 </html>

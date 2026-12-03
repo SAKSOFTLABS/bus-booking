@@ -72,6 +72,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             </a>
 
             <span class="px-3 text-uppercase text-white-50 mt-3" style="font-size: 0.68rem; letter-spacing: 1px; font-weight: 700;">Reports & Logs</span>
+            <a href="<?= BASE_URL ?>/admin/push-notifications.php" class="admin-nav-item <?= ($currentPage == 'push-notifications.php') ? 'active' : '' ?>">
+                <i class="bi bi-broadcast-pin"></i> Notifications
+            </a>
             <a href="<?= BASE_URL ?>/admin/reports.php" class="admin-nav-item <?= ($currentPage == 'reports.php') ? 'active' : '' ?>">
                 <i class="bi bi-graph-up-arrow"></i> Reports & Analytics
             </a>

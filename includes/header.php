@@ -29,6 +29,7 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="<?= htmlspecialchars(APP_NAME) ?>">
     <link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/images/pwa-icon-192.png">
+    <link rel="apple-touch-startup-image" href="<?= BASE_URL ?>/assets/images/splash-screen.jpg">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +46,20 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
     </script>
 </head>
 <body>
+<?php if (basename($_SERVER['PHP_SELF'] ?? '') === 'index.php'): ?>
+<!-- Web App Splash Screen Overlay -->
+<div id="mkWebAppSplash" class="mk-webapp-splash" aria-hidden="true">
+    <img src="<?= BASE_URL ?>/assets/images/splash-screen.jpg" alt="<?= htmlspecialchars(APP_NAME) ?>" class="mk-webapp-splash-img">
+</div>
+<script>
+    try {
+        if (sessionStorage.getItem('mk_splash_shown') === '1') {
+            var sp = document.getElementById('mkWebAppSplash');
+            if (sp) sp.remove();
+        }
+    } catch (e) {}
+</script>
+<?php endif; ?>
 
 <!-- Devotional Top Banner Bar -->
 <div class="top-announcement-bar py-1 px-3">

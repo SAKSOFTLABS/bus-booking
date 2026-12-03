@@ -57,7 +57,32 @@
         }
     }
 
+    function initSplashScreen() {
+        const splash = document.getElementById('mkWebAppSplash');
+        if (!splash) return;
+
+        let hidden = false;
+        const hideSplash = () => {
+            if (hidden) return;
+            hidden = true;
+            try {
+                sessionStorage.setItem('mk_splash_shown', '1');
+            } catch (e) {}
+            splash.classList.add('fade-out');
+            setTimeout(() => {
+                splash.remove();
+            }, 400);
+        };
+
+        splash.addEventListener('click', hideSplash);
+        window.addEventListener('load', () => setTimeout(hideSplash, 1100), { once: true });
+        // Failsafe if images/subresources take longer
+        setTimeout(hideSplash, 2100);
+    }
+
     function initPwaInstall() {
+        initSplashScreen();
+
         // Hide if app is already installed & running standalone
         if (isStandaloneMode()) {
             hideInstallMenuItem();

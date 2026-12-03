@@ -479,7 +479,7 @@
             if (Notification.permission === 'default' && !localStorage.getItem(STORAGE_DECISION_KEY)) {
                 showPermissionPopup();
             }
-        }, 1800);
+        }, 2600);
     }
 
     if (document.readyState === 'loading') {

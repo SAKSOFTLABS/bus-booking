@@ -92,7 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             WHERE id = 1
         ");
         $stmt->execute([$mode, $smsProv, $smsKey, $smsSender, $waProv, $waToken, $waPhoneId, $bvUrl, $bvKey, $bvPrefix, $tplJson]);
-        setFlash('success', 'SMS & WhatsApp (Bitvoice) API configurations saved successfully!');
+        $modeLabel = ($mode === 'api') ? 'LIVE API' : 'SIMULATION';
+        setFlash('success', "Messaging settings saved! Active Mode: {$modeLabel} | WhatsApp Provider: {$waProv}");
         header('Location: ' . BASE_URL . '/admin/settings.php');
         exit;
     } elseif ($action === 'test_bitvoice') {
@@ -330,14 +331,17 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Notification Engine Mode</label>
-                        <select name="notification_mode" class="form-select">
-                            <option value="simulation" <?= ($settings['notification_mode'] === 'simulation') ? 'selected' : '' ?>>Simulation & Audit Logging (Free & Zero Setup)</option>
-                            <option value="api" <?= ($settings['notification_mode'] === 'api') ? 'selected' : '' ?>>Live Cloud Provider APIs (Fast2SMS / Bitvoice / Meta WhatsApp)</option>
-                        </select>
+                        <div class="input-group">
+                            <select name="notification_mode" class="form-select">
+                                <option value="simulation" <?= ($settings['notification_mode'] === 'simulation') ? 'selected' : '' ?>>Simulation & Audit Logging (Free & Zero Setup)</option>
+                                <option value="api" <?= ($settings['notification_mode'] === 'api') ? 'selected' : '' ?>>Live Cloud Provider APIs (Fast2SMS / Bitvoice / Meta WhatsApp)</option>
+                            </select>
+                            <button type="submit" class="btn btn-info text-white fw-bold px-3">Save</button>
+                        </div>
                         <?php if (($settings['notification_mode'] ?? 'simulation') !== 'api' && $currentWaProvider === 'bitvoice'): ?>
                             <div class="alert alert-warning py-2 px-3 small mt-2 mb-0">
                                 <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                                <strong>Simulation Mode is active:</strong> Test button works directly, but automatic OTPs &amp; Booking Confirmations will NOT hit Bitvoice until you switch <strong>Notification Engine Mode</strong> above to <strong>Live Cloud Provider APIs</strong> and click Save.
+                                <strong>Database currently shows Simulation Mode:</strong> Select <strong>Live Cloud Provider APIs</strong> above and click <strong>Save</strong> right next to it (confirm the top green badge flips to <code>Mode: LIVE API</code>).
                             </div>
                         <?php endif; ?>
                     </div>

@@ -29,7 +29,8 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="<?= htmlspecialchars(APP_NAME) ?>">
     <link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/images/pwa-icon-192.png">
-    <link rel="apple-touch-startup-image" href="<?= BASE_URL ?>/assets/images/splash-screen.jpg">
+    <?php $splashVer = @filemtime(ROOT_PATH . '/assets/images/splash-screen.jpg') ?: time(); ?>
+    <link rel="apple-touch-startup-image" href="<?= BASE_URL ?>/assets/images/splash-screen.jpg?v=<?= $splashVer ?>">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,7 +50,7 @@ if (!preg_match('#^https?://#i', $brandLogoUrl) && !str_starts_with($brandLogoUr
 <?php if (basename($_SERVER['PHP_SELF'] ?? '') === 'index.php'): ?>
 <!-- Web App Splash Screen Overlay -->
 <div id="mkWebAppSplash" class="mk-webapp-splash" aria-hidden="true">
-    <img src="<?= BASE_URL ?>/assets/images/splash-screen.jpg" alt="<?= htmlspecialchars(APP_NAME) ?>" class="mk-webapp-splash-img">
+    <img src="<?= BASE_URL ?>/assets/images/splash-screen.jpg?v=<?= $splashVer ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="mk-webapp-splash-img">
 </div>
 <script>
     try {

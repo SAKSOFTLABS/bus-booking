@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         if ($bvUrl === '' || !preg_match('#^https://#i', $bvUrl)) {
             $bvUrl = NotificationService::BITVOICE_DEFAULT_URL;
         }
-        $bvKey = trim((string)($_POST['bitvoice_api_key'] ?? ''));
+        $bvKey = trim((string)($_POST['bitvoice_api_key'] ?? ''), " \t\n\r\0\x0B\"'");
         $bvPrefix = (($_POST['bitvoice_phone_prefix'] ?? '+91') === '91') ? '91' : '+91';
 
         $tplPost = $_POST['bv_tpl'] ?? [];
@@ -140,8 +140,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $wamidText = !empty($res['wamid']) ? " (Message ID: {$res['wamid']})" : '';
                 setFlash('success', "Bitvoice WhatsApp template '{$testTpl}' sent to {$formattedPhone}! HTTP {$res['http_status']}{$wamidText}");
             } else {
+                $keyMask = strlen($bvKey) > 8 ? (substr($bvKey, 0, 4) . '...' . substr($bvKey, -4)) : '***';
                 $errDetail = is_string($res['response'] ?? null) ? $res['response'] : json_encode($res['response'] ?? ($res['error'] ?? 'Unknown error'));
-                setFlash('error', "Bitvoice test failed (HTTP {$res['http_status']}): {$errDetail}");
+                setFlash('error', "Bitvoice test failed (HTTP {$res['http_status']}) on {$bvUrl} [Key {$keyMask}, " . strlen($bvKey) . " chars]: {$errDetail}");
             }
         }
         header('Location: ' . BASE_URL . '/admin/settings.php');
@@ -377,7 +378,11 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                         <div class="row g-2 mb-3">
                             <div class="col-md-8">
                                 <label class="form-label small fw-bold mb-1">X-API-Key Header Value</label>
-                                <input type="password" name="bitvoice_api_key" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($settings['bitvoice_api_key'] ?? '') ?>" placeholder="Enter your Bitvoice X-API-Key">
+                                <div class="input-group input-group-sm">
+                                    <input type="password" id="bvApiKeyInput" name="bitvoice_api_key" class="form-control font-monospace" autocomplete="new-password" data-lpignore="true" value="<?= htmlspecialchars($settings['bitvoice_api_key'] ?? '') ?>" placeholder="Enter your Bitvoice X-API-Key">
+                                    <button type="button" class="btn btn-outline-secondary" id="toggleBvKeyBtn" title="Show/Hide Key"><i class="bi bi-eye"></i></button>
+                                </div>
+                                <div class="form-text" style="font-size: 0.7rem;">Ensure your key is active in your Bitvoice dashboard and your Endpoint URL matches your Bitvoice instance.</div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold mb-1">10-Digit Prefix</label>
@@ -481,6 +486,15 @@ document.addEventListener('DOMContentLoaded', function () {
             const val = this.value;
             if (bvBox) bvBox.classList.toggle('d-none', val !== 'bitvoice');
             metaFields.forEach(el => el.classList.toggle('d-none', val !== 'meta_api'));
+        });
+    }
+    const toggleBvKeyBtn = document.getElementById('toggleBvKeyBtn');
+    const bvKeyInput = document.getElementById('bvApiKeyInput');
+    if (toggleBvKeyBtn && bvKeyInput) {
+        toggleBvKeyBtn.addEventListener('click', function () {
+            const isPwd = bvKeyInput.type === 'password';
+            bvKeyInput.type = isPwd ? 'text' : 'password';
+            this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
         });
     }
 });

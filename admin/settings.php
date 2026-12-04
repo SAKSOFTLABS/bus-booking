@@ -373,7 +373,7 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                         </div>
                         <div class="mb-2">
                             <label class="form-label small fw-bold mb-1">Bitvoice API Endpoint URL</label>
-                            <input type="url" name="bitvoice_api_url" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($settings['bitvoice_api_url'] ?? NotificationService::BITVOICE_DEFAULT_URL) ?>" placeholder="https://webhook7.n2080.cloud.bitvoice.in/api/send-template">
+                            <input type="url" name="bitvoice_api_url" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($settings['bitvoice_api_url'] ?? NotificationService::BITVOICE_DEFAULT_URL) ?>" placeholder="https://nagarajakshetram.w4.bitvoice.in/api/send-template">
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-md-8">

@@ -10,7 +10,7 @@ require_once __DIR__ . '/functions.php';
 class NotificationService {
     private static $waSchemaChecked = false;
 
-    public const BITVOICE_DEFAULT_URL = 'https://webhook7.n2080.cloud.bitvoice.in/api/send-template';
+    public const BITVOICE_DEFAULT_URL = 'https://nagarajakshetram.w4.bitvoice.in/api/send-template';
 
     /**
      * Auto-add Bitvoice WhatsApp columns on existing live databases safely
@@ -24,7 +24,7 @@ class NotificationService {
         try {
             $db = getDB();
             $cols = [
-                'bitvoice_api_url' => "ALTER TABLE `settings` ADD COLUMN `bitvoice_api_url` VARCHAR(255) NULL DEFAULT 'https://webhook7.n2080.cloud.bitvoice.in/api/send-template'",
+                'bitvoice_api_url' => "ALTER TABLE `settings` ADD COLUMN `bitvoice_api_url` VARCHAR(255) NULL DEFAULT 'https://nagarajakshetram.w4.bitvoice.in/api/send-template'",
                 'bitvoice_api_key' => "ALTER TABLE `settings` ADD COLUMN `bitvoice_api_key` TEXT NULL",
                 'bitvoice_phone_prefix' => "ALTER TABLE `settings` ADD COLUMN `bitvoice_phone_prefix` VARCHAR(10) NOT NULL DEFAULT '+91'",
                 'bitvoice_templates_json' => "ALTER TABLE `settings` ADD COLUMN `bitvoice_templates_json` TEXT NULL"
@@ -40,6 +40,9 @@ class NotificationService {
                     $db->exec($ddl);
                 }
             }
+            // Replace leftover Postman doc sample URL with the actual Bitvoice instance URL
+            $db->prepare("UPDATE `settings` SET `bitvoice_api_url` = ? WHERE id = 1 AND `bitvoice_api_url` = 'https://webhook7.n2080.cloud.bitvoice.in/api/send-template'")
+               ->execute([self::BITVOICE_DEFAULT_URL]);
         } catch (Throwable $e) {
             error_log('WhatsApp schema auto-check skipped: ' . $e->getMessage());
         }

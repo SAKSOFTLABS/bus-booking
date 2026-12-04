@@ -23,7 +23,7 @@ CREATE TABLE `settings` (
   `whatsapp_provider` varchar(50) NOT NULL DEFAULT 'simulation',
   `whatsapp_api_token` text DEFAULT NULL,
   `whatsapp_phone_number_id` varchar(100) DEFAULT NULL,
-  `bitvoice_api_url` varchar(255) DEFAULT 'https://webhook7.n2080.cloud.bitvoice.in/api/send-template',
+  `bitvoice_api_url` varchar(255) DEFAULT 'https://nagarajakshetram.w4.bitvoice.in/api/send-template',
   `bitvoice_api_key` text DEFAULT NULL,
   `bitvoice_phone_prefix` varchar(10) NOT NULL DEFAULT '+91',
   `bitvoice_templates_json` text DEFAULT NULL,

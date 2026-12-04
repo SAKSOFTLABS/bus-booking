@@ -29,7 +29,7 @@ function installDatabase($forceReset = false) {
             `whatsapp_provider` VARCHAR(50) NOT NULL DEFAULT 'simulation',
             `whatsapp_api_token` TEXT NULL,
             `whatsapp_phone_number_id` VARCHAR(100) NULL,
-            `bitvoice_api_url` VARCHAR(255) NULL DEFAULT 'https://webhook7.n2080.cloud.bitvoice.in/api/send-template',
+            `bitvoice_api_url` VARCHAR(255) NULL DEFAULT 'https://nagarajakshetram.w4.bitvoice.in/api/send-template',
             `bitvoice_api_key` TEXT NULL,
             `bitvoice_phone_prefix` VARCHAR(10) NOT NULL DEFAULT '+91',
             `bitvoice_templates_json` TEXT NULL,

@@ -268,7 +268,9 @@ class NotificationService {
         $status = 'simulated';
         $responseData = null;
 
-        if ($mode === 'api') {
+        $isBitvoiceConfigured = ($provider === 'bitvoice');
+
+        if ($mode === 'api' || $isBitvoiceConfigured) {
             if ($provider === 'bitvoice') {
                 if (empty($settings['bitvoice_api_key'])) {
                     $status = 'simulated';

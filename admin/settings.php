@@ -317,11 +317,12 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                     $hasBvKey = !empty($settings['bitvoice_api_key']);
                     $bcTpl = $bvTemplates['booking_confirmed'] ?? [];
                     $bcReady = !empty($bcTpl['enabled']) && !empty($bcTpl['template_name']);
+                    $waLiveReady = ($currentWaProvider === 'bitvoice' && $hasBvKey && $bcReady);
                 ?>
-                <div class="p-2 px-3 rounded-3 mb-3 border d-flex flex-wrap gap-2 align-items-center small <?= $isLiveMode ? 'bg-success-subtle border-success-subtle' : 'bg-light' ?>">
+                <div class="p-2 px-3 rounded-3 mb-3 border d-flex flex-wrap gap-2 align-items-center small <?= ($isLiveMode || $waLiveReady) ? 'bg-success-subtle border-success-subtle' : 'bg-light' ?>">
                     <span class="fw-bold text-dark">Saved Status:</span>
-                    <span class="badge <?= $isLiveMode ? 'bg-success' : 'bg-secondary' ?>">Mode: <?= $isLiveMode ? 'LIVE API' : 'SIMULATION' ?></span>
-                    <span class="badge bg-light text-dark border">WhatsApp: <?= htmlspecialchars($currentWaProvider) ?></span>
+                    <span class="badge <?= $isLiveMode ? 'bg-success' : 'bg-secondary' ?>">SMS Mode: <?= $isLiveMode ? 'LIVE API' : 'SIMULATION' ?></span>
+                    <span class="badge <?= $waLiveReady ? 'bg-success' : 'bg-light text-dark border' ?>">WhatsApp: <?= htmlspecialchars($currentWaProvider) ?><?= $waLiveReady ? ' (LIVE)' : '' ?></span>
                     <span class="badge <?= $hasBvKey ? 'bg-info text-dark' : 'bg-danger' ?>">Key: <?= $hasBvKey ? 'Set' : 'Missing' ?></span>
                     <span class="badge <?= $bcReady ? 'bg-primary' : 'bg-warning text-dark' ?>">booking_confirmed: <?= $bcReady ? htmlspecialchars($bcTpl['template_name']) : 'Not Set' ?></span>
                 </div>
@@ -330,7 +331,7 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                     <input type="hidden" name="action" value="save_notifications">
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Notification Engine Mode</label>
+                        <label class="form-label small fw-bold">Notification Engine Mode (SMS / OTP / Meta)</label>
                         <div class="input-group">
                             <select name="notification_mode" class="form-select">
                                 <option value="simulation" <?= ($settings['notification_mode'] === 'simulation') ? 'selected' : '' ?>>Simulation & Audit Logging (Free & Zero Setup)</option>
@@ -338,12 +339,7 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                             </select>
                             <button type="submit" class="btn btn-info text-white fw-bold px-3">Save</button>
                         </div>
-                        <?php if (($settings['notification_mode'] ?? 'simulation') !== 'api' && $currentWaProvider === 'bitvoice'): ?>
-                            <div class="alert alert-warning py-2 px-3 small mt-2 mb-0">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                                <strong>Database currently shows Simulation Mode:</strong> Select <strong>Live Cloud Provider APIs</strong> above and click <strong>Save</strong> right next to it (confirm the top green badge flips to <code>Mode: LIVE API</code>).
-                            </div>
-                        <?php endif; ?>
+                        <div class="form-text small">When WhatsApp Provider is set to <strong>Bitvoice</strong> with an active API key &amp; template, WhatsApp templates send live automatically regardless of SMS simulation mode.</div>
                     </div>
 
                     <h6 class="fw-bold text-navy mt-4 mb-2">SMS Configuration</h6>

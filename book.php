@@ -1032,7 +1032,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(r => r.json())
                 .then(confirmData => {
                     if (confirmData.success) {
-                        showNotificationToast('sms', `Booking Confirmed: ${data.booking_ref}. Sacred Temple Yatra passes confirmed for ${data.seats} devotee(s). Show ticket pass upon boarding.`);
+                        <?php if (($settings['notification_mode'] ?? 'simulation') === 'api'): ?>
+                            showToast('Booking Confirmed', `Booking ${data.booking_ref} confirmed! Redirecting to your ticket...`, 'success');
+                        <?php else: ?>
+                            showNotificationToast('sms', `Booking Confirmed: ${data.booking_ref}. Sacred Temple Yatra passes confirmed for ${data.seats} devotee(s). Show ticket pass upon boarding.`);
+                        <?php endif; ?>
                         setTimeout(() => {
                             window.location.href = confirmData.data.redirect_url;
                         }, 1000);

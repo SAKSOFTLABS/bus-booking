@@ -311,6 +311,19 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                 <p class="text-muted small mb-0">Simulation mode logs all messages safely to the database for testing without paid SMS charges.</p>
             </div>
             <div class="card-body p-4">
+                <?php
+                    $isLiveMode = (($settings['notification_mode'] ?? 'simulation') === 'api');
+                    $hasBvKey = !empty($settings['bitvoice_api_key']);
+                    $bcTpl = $bvTemplates['booking_confirmed'] ?? [];
+                    $bcReady = !empty($bcTpl['enabled']) && !empty($bcTpl['template_name']);
+                ?>
+                <div class="p-2 px-3 rounded-3 mb-3 border d-flex flex-wrap gap-2 align-items-center small <?= $isLiveMode ? 'bg-success-subtle border-success-subtle' : 'bg-light' ?>">
+                    <span class="fw-bold text-dark">Saved Status:</span>
+                    <span class="badge <?= $isLiveMode ? 'bg-success' : 'bg-secondary' ?>">Mode: <?= $isLiveMode ? 'LIVE API' : 'SIMULATION' ?></span>
+                    <span class="badge bg-light text-dark border">WhatsApp: <?= htmlspecialchars($currentWaProvider) ?></span>
+                    <span class="badge <?= $hasBvKey ? 'bg-info text-dark' : 'bg-danger' ?>">Key: <?= $hasBvKey ? 'Set' : 'Missing' ?></span>
+                    <span class="badge <?= $bcReady ? 'bg-primary' : 'bg-warning text-dark' ?>">booking_confirmed: <?= $bcReady ? htmlspecialchars($bcTpl['template_name']) : 'Not Set' ?></span>
+                </div>
                 <form method="POST">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                     <input type="hidden" name="action" value="save_notifications">

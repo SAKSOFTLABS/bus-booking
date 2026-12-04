@@ -269,33 +269,40 @@ class NotificationService {
         $responseData = null;
 
         if ($mode === 'api') {
-            if ($provider === 'bitvoice' && !empty($settings['bitvoice_api_key'])) {
-                $templates = self::getBitvoiceTemplatesConfig($settings);
-                $tplCfg = $templates[$eventType] ?? null;
-
-                if ($tplCfg && !empty($tplCfg['enabled']) && !empty($tplCfg['template_name'])) {
-                    $formattedPhone = self::formatPhoneForBitvoice($phone, $settings['bitvoice_phone_prefix'] ?? '+91');
-                    $components = self::buildBitvoiceComponents($tplCfg, $templateVars);
-                    $apiUrl = trim((string)($settings['bitvoice_api_url'] ?? '')) ?: self::BITVOICE_DEFAULT_URL;
-
-                    $res = self::sendBitvoiceTemplate(
-                        $formattedPhone,
-                        $tplCfg['template_name'],
-                        $tplCfg['language_code'] ?? 'en',
-                        $components,
-                        $apiUrl,
-                        $settings['bitvoice_api_key']
-                    );
-                    $status = $res['status'];
-                    $responseData = $res;
-                } else {
+            if ($provider === 'bitvoice') {
+                if (empty($settings['bitvoice_api_key'])) {
                     $status = 'simulated';
-                    $responseData = ['note' => "Bitvoice template for event '{$eventType}' is disabled or missing template_name."];
+                    $responseData = ['note' => 'Skipped Bitvoice API: X-API-Key is empty in System Settings.'];
+                } else {
+                    $templates = self::getBitvoiceTemplatesConfig($settings);
+                    $tplCfg = $templates[$eventType] ?? null;
+
+                    if ($tplCfg && !empty($tplCfg['enabled']) && !empty($tplCfg['template_name'])) {
+                        $formattedPhone = self::formatPhoneForBitvoice($phone, $settings['bitvoice_phone_prefix'] ?? '+91');
+                        $components = self::buildBitvoiceComponents($tplCfg, $templateVars);
+                        $apiUrl = trim((string)($settings['bitvoice_api_url'] ?? '')) ?: self::BITVOICE_DEFAULT_URL;
+
+                        $res = self::sendBitvoiceTemplate(
+                            $formattedPhone,
+                            $tplCfg['template_name'],
+                            $tplCfg['language_code'] ?? 'en',
+                            $components,
+                            $apiUrl,
+                            $settings['bitvoice_api_key']
+                        );
+                        $status = $res['status'];
+                        $responseData = $res;
+                    } else {
+                        $status = 'simulated';
+                        $responseData = ['note' => "Bitvoice template for event '{$eventType}' is disabled or missing template_name."];
+                    }
                 }
             } elseif ($provider === 'meta_api' && !empty($settings['whatsapp_api_token']) && !empty($settings['whatsapp_phone_number_id'])) {
                 $res = self::sendMetaWhatsApp($phone, $message, $settings['whatsapp_api_token'], $settings['whatsapp_phone_number_id']);
                 $status = $res['status'];
                 $responseData = $res['response'] ?? null;
+            } else {
+                $responseData = ['note' => "WhatsApp provider is set to '{$provider}' in System Settings."];
             }
         } elseif ($provider !== 'simulation') {
             $responseData = ['note' => 'Skipped live API: Notification Engine Mode is set to Simulation in System Settings.'];

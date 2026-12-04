@@ -247,8 +247,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     .then(res => res.json())
                     .then(verifyData => {
                         if (verifyData.success) {
-                            // Show success toast simulation
-                            showNotificationToast('sms', `Payment Verified: ${orderData.booking_ref}. Booking confirmed for ${orderData.seats} seat(s). Check your ticket!`);
+                            showToast('Payment Verified', `Booking ${orderData.booking_ref} confirmed for ${orderData.seats} seat(s). Check your ticket!`, 'success');
                             setTimeout(() => {
                                 window.location.href = verifyData.data.redirect_url;
                             }, 1000);

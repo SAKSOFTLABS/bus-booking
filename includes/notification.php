@@ -205,9 +205,16 @@ class NotificationService {
                 $bodyParams = [];
                 foreach ($tokens as $tok) {
                     $val = array_key_exists($tok, $vars) ? (string)$vars[$tok] : $tok;
+                    // Meta/Bitvoice rejects newlines, tabs, or >4 consecutive spaces in body text params
+                    $cleanVal = html_entity_decode($val, ENT_QUOTES, 'UTF-8');
+                    $cleanVal = preg_replace('/[\r\n\t]+/', ' ', $cleanVal);
+                    $cleanVal = trim((string)preg_replace('/\s{2,}/', ' ', $cleanVal));
+                    if ($cleanVal === '') {
+                        $cleanVal = '-';
+                    }
                     $bodyParams[] = [
                         'type' => 'text',
-                        'text' => $val
+                        'text' => $cleanVal
                     ];
                 }
                 $components[] = [
@@ -290,6 +297,8 @@ class NotificationService {
                 $status = $res['status'];
                 $responseData = $res['response'] ?? null;
             }
+        } elseif ($provider !== 'simulation') {
+            $responseData = ['note' => 'Skipped live API: Notification Engine Mode is set to Simulation in System Settings.'];
         }
 
         self::logNotification($recipientType, $phone, 'whatsapp', $eventType, $message, $status, $responseData);

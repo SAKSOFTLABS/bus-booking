@@ -211,9 +211,41 @@ $total70Alerts = $db->query("SELECT COUNT(*) FROM `notification_logs` WHERE even
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-success-subtle text-success border border-success">
-                                        <?= ucfirst($l['status']) ?>
+                                    <?php
+                                        $stVal = $l['status'] ?? 'simulated';
+                                        $stCls = ($stVal === 'sent')
+                                            ? 'bg-success-subtle text-success border border-success'
+                                            : (($stVal === 'failed')
+                                                ? 'bg-danger-subtle text-danger border border-danger'
+                                                : 'bg-warning-subtle text-dark border border-warning');
+                                        $respHint = '';
+                                        if (!empty($l['response_data'])) {
+                                            $dec = json_decode((string)$l['response_data'], true);
+                                            if (is_array($dec)) {
+                                                if (!empty($dec['wamid'])) {
+                                                    $respHint = 'ID: ' . substr($dec['wamid'], 0, 22) . '...';
+                                                } elseif (!empty($dec['note'])) {
+                                                    $respHint = $dec['note'];
+                                                } elseif (!empty($dec['error'])) {
+                                                    $respHint = $dec['error'];
+                                                } elseif (!empty($dec['response']['error'])) {
+                                                    $respHint = is_string($dec['response']['error']) ? $dec['response']['error'] : json_encode($dec['response']['error']);
+                                                } elseif (!empty($dec['response']['message'])) {
+                                                    $respHint = $dec['response']['message'];
+                                                } elseif (!empty($dec['http_status'])) {
+                                                    $respHint = 'HTTP ' . $dec['http_status'];
+                                                }
+                                            }
+                                        }
+                                    ?>
+                                    <span class="badge <?= $stCls ?>">
+                                        <?= ucfirst($stVal) ?>
                                     </span>
+                                    <?php if ($respHint !== ''): ?>
+                                        <div class="text-muted mt-1" style="font-size: 0.7rem; max-width: 240px; word-break: break-word;">
+                                            <?= htmlspecialchars($respHint) ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

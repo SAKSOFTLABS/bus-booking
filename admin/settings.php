@@ -321,6 +321,12 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                             <option value="simulation" <?= ($settings['notification_mode'] === 'simulation') ? 'selected' : '' ?>>Simulation & Audit Logging (Free & Zero Setup)</option>
                             <option value="api" <?= ($settings['notification_mode'] === 'api') ? 'selected' : '' ?>>Live Cloud Provider APIs (Fast2SMS / Bitvoice / Meta WhatsApp)</option>
                         </select>
+                        <?php if (($settings['notification_mode'] ?? 'simulation') !== 'api' && $currentWaProvider === 'bitvoice'): ?>
+                            <div class="alert alert-warning py-2 px-3 small mt-2 mb-0">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                <strong>Simulation Mode is active:</strong> Test button works directly, but automatic OTPs &amp; Booking Confirmations will NOT hit Bitvoice until you switch <strong>Notification Engine Mode</strong> above to <strong>Live Cloud Provider APIs</strong> and click Save.
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <h6 class="fw-bold text-navy mt-4 mb-2">SMS Configuration</h6>

@@ -406,12 +406,15 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                                 </div>
                                 <div class="row g-2 mb-1">
                                     <div class="col-sm-6">
-                                        <input type="text" name="bv_tpl[<?= $evKey ?>][template_name]" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($tpl['template_name']) ?>" placeholder="template_name (e.g. booking_confirmed)">
+                                        <label class="text-muted mb-0" style="font-size: 0.68rem;">Template Name</label>
+                                        <input type="text" name="bv_tpl[<?= $evKey ?>][template_name]" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($tpl['template_name']) ?>" placeholder="e.g. bus_booking">
                                     </div>
                                     <div class="col-sm-3">
+                                        <label class="text-muted mb-0" style="font-size: 0.68rem;">Language</label>
                                         <input type="text" name="bv_tpl[<?= $evKey ?>][language_code]" class="form-control form-control-sm" value="<?= htmlspecialchars($tpl['language_code']) ?>" placeholder="en / en_US">
                                     </div>
                                     <div class="col-sm-3">
+                                        <label class="text-muted mb-0" style="font-size: 0.68rem;">Header Type</label>
                                         <select name="bv_tpl[<?= $evKey ?>][header_type]" class="form-select form-select-sm">
                                             <option value="none" <?= ($tpl['header_type'] === 'none') ? 'selected' : '' ?>>No Header</option>
                                             <option value="image" <?= ($tpl['header_type'] === 'image') ? 'selected' : '' ?>>Image Header</option>
@@ -421,14 +424,16 @@ $currentWaProvider = $settings['whatsapp_provider'] ?? 'simulation';
                                 </div>
                                 <div class="row g-2">
                                     <div class="col-sm-7">
-                                        <input type="text" name="bv_tpl[<?= $evKey ?>][params]" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($tpl['params']) ?>" placeholder="Comma-separated params in {{1}},{{2}} order">
+                                        <label class="text-muted mb-0" style="font-size: 0.68rem;">Body Params ({{1}}, {{2}}...)</label>
+                                        <input type="text" name="bv_tpl[<?= $evKey ?>][params]" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($tpl['params']) ?>" placeholder="Leave blank if no {{1}} variables">
                                     </div>
                                     <div class="col-sm-5">
-                                        <input type="text" name="bv_tpl[<?= $evKey ?>][header_link]" class="form-control form-control-sm" value="<?= htmlspecialchars($tpl['header_link']) ?>" placeholder="Header URL (optional)">
+                                        <label class="text-muted mb-0" style="font-size: 0.68rem;">Header URL (if Image/PDF)</label>
+                                        <input type="text" name="bv_tpl[<?= $evKey ?>][header_link]" class="form-control form-control-sm" value="<?= htmlspecialchars($tpl['header_link']) ?>" placeholder="Optional media URL">
                                     </div>
                                 </div>
                                 <div class="text-muted mt-1" style="font-size: 0.68rem;">
-                                    Tokens: <code><?= htmlspecialchars(implode('</code>, <code>', $tpl['available_vars'])) ?></code>
+                                    Tokens: <?= implode(', ', array_map(fn($v) => '<code>' . htmlspecialchars($v) . '</code>', $tpl['available_vars'])) ?>
                                 </div>
                             </div>
                             <?php endforeach; ?>

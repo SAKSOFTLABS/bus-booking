@@ -30,7 +30,6 @@
                     <li><a href="<?= BASE_URL ?>/index.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> All Yatra Buses</a></li>
                     <li><a href="<?= BASE_URL ?>/my-bookings.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Devotee OTP Login</a></li>
                     <li><a href="<?= BASE_URL ?>/my-bookings.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> My Yatra Passes & Tickets</a></li>
-                    <li><a href="<?= BASE_URL ?>/admin/login.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Admin Portal</a></li>
                     <li><a href="<?= BASE_URL ?>/privacy-policy.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Privacy Policy</a></li>
                     <li><a href="<?= BASE_URL ?>/refund-and-cancel-policy.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Refund and Cancel Policy</a></li>
                 </ul>

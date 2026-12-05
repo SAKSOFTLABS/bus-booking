@@ -31,6 +31,7 @@
                     <li><a href="<?= BASE_URL ?>/my-bookings.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Devotee OTP Login</a></li>
                     <li><a href="<?= BASE_URL ?>/my-bookings.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> My Yatra Passes & Tickets</a></li>
                     <li><a href="<?= BASE_URL ?>/admin/login.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Admin Portal</a></li>
+                    <li><a href="<?= BASE_URL ?>/privacy-policy.php" class="text-white-50 text-decoration-none hover-white"><i class="bi bi-chevron-right text-warning me-1"></i> Privacy Policy</a></li>
                 </ul>
             </div>
 
@@ -57,6 +58,8 @@
                 &copy; <?= date('Y') ?> <?= htmlspecialchars(APP_NAME) ?>. Holy Pilgrimage Transport Services.
             </div>
             <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
+                <a href="<?= BASE_URL ?>/privacy-policy.php" class="text-white-50 text-decoration-none hover-white me-2">Privacy Policy</a>
+                <span class="text-white-50 me-2">&bull;</span>
                 <span class="text-warning">Comfortable, Safe & Punctual Pilgrimage Bus Services</span>
             </div>
         </div>

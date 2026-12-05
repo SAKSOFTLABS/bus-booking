@@ -94,7 +94,7 @@ require_once __DIR__ . '/includes/header.php';
                             <div><i class="bi bi-envelope-fill text-danger me-2"></i><strong>Email:</strong> <a href="mailto:support@mykshethra.com" class="text-dark text-decoration-none fw-semibold">support@mykshethra.com</a></div>
                         </div>
                         <p class="text-muted small mb-0 fw-semibold">
-                            Thank you for visiting mandhra designs. We value your trust and are committed to protecting your privacy.
+                            Thank you for visiting NAGARAJA KHETRA TRUST. We value your trust and are committed to protecting your privacy.
                         </p>
                     </section>
                 </div>
